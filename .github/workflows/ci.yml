@@ -7,8 +7,10 @@ permissions:
   contents: read
 jobs:
   editor-y-presentacion:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Fijo en 24.04: Playwright 1.58.2 no instala Chromium en ubuntu-latest (26.04).
+    # Al subir la versión de Playwright se puede volver a ubuntu-latest.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

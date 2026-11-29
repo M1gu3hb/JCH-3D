@@ -7,34 +7,40 @@ Editor: https://jch3d.vercel.app/ · Propuesta: https://jch3d.vercel.app/present
 ## Diseñar y organizar
 
 - Selector superior de **Salón Encanto / Salón de los Espejos**. Cada salón conserva su montaje, título, invitados, programa y presupuesto por separado.
-- Salón de los Espejos reconstruido desde todas las fotos de su galería y las vistas adicionales del repositorio del sitio: espejos y madera curva, loseta, pista inferior de madera, ventanales con cortinas, columnas, escenario, lounge, arco, escalera y barra. Medidas **estimadas y editables**; propuesta de ejemplo con 21 mesas y 210 sillas.
+- **Salón de los Espejos medido**: planta, niveles y alturas salen de un levantamiento por fotogrametría del video del salón (docs/salon-espejos.md). Incluye pista, loseta, plataformas, escenario, escalera, mezanine, nicho de espejos, zona roja, barra y techos inclinados. Cortinas, visillos y mezanine tienen opciones en la pestaña Salón.
 - Salón Encanto a escala: pista móvil de 7.30 × 5 m, escenario izquierdo de 20 × 3 m, rampa, acceso tipo trajinera y texturas de pasto sintético y mural.
-- Mesas redondas, rectangulares y cuadradas. Tamaño, altura, giro, mantel y sillas Tiffany editables individualmente, al crearlas o en todas a la vez.
+- Cinco pestañas: **Mesas · Montaje · Objetos · Salón · Evento**. La interfaz funciona con ratón y con dedos, en computadora y tableta.
+- Mesas redondas, rectangulares y cuadradas, y **mesa principal** con silla alta al centro. Tamaño, altura, giro y sillas Tiffany editables una a una o todas a la vez.
+- **Montaje** por evento o por mesa: mantel (con o sin, color), camino de mesa (liso, seda, cuadros, rayas y más, con colores propios), centros de mesa (torre metálica, ramos, candelabro, esfera, árbol…) con flores recoloreables, vajilla, cubiertos, copas y servilletas. Hay paletas listas y se puede ocultar todo el montaje.
+- **Objetos**: futbolito, hockey de aire, cabina de fotos retro, cabina y equipo de DJ, bocinas, mesa de dulces, mesa de pastel, trono, letras XV, periqueras, salas lounge, biombos y más. Se arrastran, giran, escalan y se colocan en la planta baja o en el mezanine.
 - Numeración M1…MN según las mesas presentes. Los IDs internos se conservan para importaciones, deshacer y asignaciones.
-- Sillas alrededor, en un lado, dos lados opuestos o con cantidades por lado. Arcos circulares. Posición X/fondo y giro de cada silla mediante selector y diagrama.
-- Arrastre de mesas y pista, navegación con ratón y dos dedos, planta, entrada, cotas y avisos de cruces de huellas.
-- Deshacer/rehacer, duplicar, PNG, GLB, JSON y lista CSV.
+- Sillas alrededor, en un lado, dos lados opuestos o con cantidades por lado. Arcos circulares. Posición y giro de cada silla mediante selector y diagrama.
+- Arrastre de mesas, objetos y pista; planta, entrada, cotas y avisos de cruces con muros, columnas, escalones y otros muebles.
+- Deshacer/rehacer, duplicar, PNG, JSON y lista CSV.
 - Invitados por grupo, confirmaciones, asignación a lugares libres, exceso de capacidad, buscador, CSV y lista para imprimir/PDF.
 - Programa y pendientes con hora, presupuesto con pagos, invitados esperados y notas de montaje.
 - Mis eventos y respaldo completo para llevar distribución y organización a otro dispositivo.
 
 ## Presentaciones
 
-**Compartir** crea una instantánea del montaje. El visor muestra esa versión aunque posteriormente se edite la distribución. Conserva posiciones manuales, números, luces, sombras y texturas. Invitados, notas y presupuesto **no se incluyen** en el enlace.
+**Compartir** guarda una instantánea del montaje y entrega un **enlace corto**: `https://jch3d.vercel.app/<nombre>`. El nombre lo eliges tú. Quien lo abre ve esa versión aunque después edites la distribución. Invitados, notas y presupuesto **no se incluyen**.
 
-El enlace codifica datos validados y comprimidos en el fragmento #jch=…; no requiere base de datos ni transmite ese fragmento al servidor. Se limita el tamaño descomprimido y del enlace. Para montajes demasiado grandes, usa el visor HTML.
+- **Clave de administrador.** La primera vez que compartes defines la clave; después se pide para crear, reemplazar o borrar enlaces. Se guarda cifrada (bcrypt) en la base y hay límite de intentos.
+- **Vista previa en WhatsApp.** Cada enlace lleva una imagen de 1200 × 630 del render, con título y descripción (Open Graph).
+- **Vista del cliente.** "Ir a…" lleva a la entrada, pista, escenario, mesa principal, dulces, cabina de fotos, juegos, bar, mezanine y a cada mesa; giro automático, recorrido, planta, recorrido a pie que sigue los niveles del piso, luces y sombras. En Espejos el piso y los espejos reflejan el propio salón, y hay un ambiente **Fiesta** de noche con luces de color sobre la pista.
+- **Solicitar edición** abre WhatsApp con un mensaje listo hacia el número del salón.
 
-**Descargar visor HTML offline** incorpora Three.js, GLB, texturas, estilos y controles en un archivo. Se abre sin solicitudes de red. Incluye zoom, vistas, luz, sombras, corte horizontal, recorrido automático, navegación interior, captura y descarga GLB. Las animaciones respetan movimiento reducido.
+Los enlaces viven en Supabase (esquema privado `jch3d`, una sola función pública `jch3d_rpc`); detalles en docs/compartir.md. Los enlaces anteriores con `#jch=…` siguen abriendo.
 
-El visor web guarda recursos visitados mediante service worker para reabrirlos cuando estén en caché. Para una entrega offline completa utiliza el HTML autónomo.
+El visor web guarda recursos visitados mediante service worker para reabrirlos cuando estén en caché.
 
 ## Datos y compatibilidad
 
 Eventos y organización se guardan **en este navegador/dispositivo**. Actualmente no hay sincronización multiusuario ni servidor de invitados. Descarga respaldos para conservarlos y transferirlos. Se mantiene la clave anterior salon-encanto-maqueta-v1.
 
-Se importan JSON anteriores de Encanto3D. Si el archivo no contiene venue, se interpreta como Encanto. Los archivos nuevos incluyen venue (encanto o espejos); Espejos también guarda hallW, hallD, floorW y floorD. Abrir un respaldo o evento cambia al salón correcto. La distribución mantiene version: 1; los campos nuevos de sillas son opcionales. El respaldo añade _jch con metadatos y organización. Las versiones anteriores recuperan la distribución compatible, pero no conocen los ajustes nuevos.
+Se importan JSON anteriores de Encanto3D. Si el archivo no contiene venue, se interpreta como Encanto. Los archivos nuevos incluyen venue (encanto o espejos), y opcionalmente `decor` (montaje), `props` (objetos) y `venueOptions` (cortinas, visillos, mezanine). Los montajes de Espejos hechos con el salón estimado anterior no se cargan en el salón medido, porque sus coordenadas ya no corresponden. Abrir un respaldo o evento cambia al salón correcto. La distribución mantiene version: 1; los campos nuevos de sillas son opcionales. El respaldo añade _jch con metadatos y organización. Las versiones anteriores recuperan la distribución compatible, pero no conocen los ajustes nuevos.
 
-Espejos: https://jch3d.vercel.app/presentacion/?salon=espejos. Auditoría fotográfica y aproximaciones: docs/salon-espejos.md.
+Espejos: https://jch3d.vercel.app/presentacion/?salon=espejos. Levantamiento y aproximaciones: docs/salon-espejos.md.
 
 La propuesta original tiene **23 mesas y 226 sillas**. El GLB y sus texturas se conservan íntegros en public/assets/models/encanto-propuesta.glb.gz. Extracción: gzip -dk public/assets/models/encanto-propuesta.glb.gz. El JSON editable está junto al modelo. **Abrir propuesta en el editor** carga ese montaje.
 
@@ -57,27 +63,32 @@ Verificación:
 3. npx playwright install --with-deps chromium
 4. npm test
 
-Las pruebas levantan su servidor y verifican WebGL, controles, gestos, JSON anteriores, presentaciones compartidas, HTML offline y organización. CHROMIUM_PATH permite usar otro Chromium instalado. Reportes y capturas: artifacts/. GitHub Actions ejecuta la misma secuencia en cada push y PR.
+Las pruebas levantan su servidor y verifican WebGL, controles, gestos, JSON anteriores, presentaciones compartidas, montaje, objetos y organización. `node tests/share-links.cjs` prueba los enlaces cortos contra un servidor simulado. CHROMIUM_PATH permite usar otro Chromium instalado. Reportes y capturas: artifacts/. GitHub Actions ejecuta la misma secuencia en cada push y PR.
 
-Vercel construye dist/ con npm run build; vercel.json configura cabeceras y caché. Rama de producción: main de M1gu3hb/JCH-3D.
+Vercel construye dist/ con npm run build; vercel.json configura cabeceras, caché y la ruta `/:nombre` de los enlaces cortos (funciones en api/). Rama de producción: main de M1gu3hb/JCH-3D.
 
 ## Estructura y expansión
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| src/venues.js | Registro de salones, métricas, niveles, obstáculos y geometría de Espejos |
+| src/venues.js | Registro de salones: medidas, niveles, obstáculos, vistas y opciones |
+| src/venue-espejos.js | Salón de los Espejos medido: planta, niveles, geometría y puntos de interés |
 | src/model.js | Validación, geometría compartida, Tiffany, números y GLB |
+| src/decor.js | Montaje de mesa: mantel, caminos, centros, vajilla |
+| src/props.js | Catálogo de objetos (procedurales y GLB) |
 | src/editor.js | Selección, edición, movimientos, colisiones y persistencia |
 | src/editor-ui.js | Eventos guardados, historial, metadatos y compartir |
 | src/event-tools.js | Sillas y organización |
-| src/share.js | Codec y generador HTML autónomo |
-| src/viewer.* | Presentación, luces y recorrido |
+| src/share.js · src/share-ui.* | Enlaces cortos, clave y diálogo de compartir |
+| src/viewer.* | Presentación, puntos de interés, luces y recorrido |
+| api/ | Funciones de Vercel: página del enlace con Open Graph e imagen de vista previa |
+| supabase/migrations/ | Esquema y función de los enlaces |
 | scripts/ | Build y servidor |
-| public/assets/ | Three.js, modelo y texturas |
+| public/assets/ | Three.js, cargador GLB, modelos, objetos y texturas |
 | docs/editor-original.html | Editor anterior íntegro de producción |
 | docs/editor-legacy-v1.html | Versión inicial para pruebas |
 | tests/ | Regresión y flujos con Playwright |
 
-Para otro salón incorpora su constructor y métricas en src/venues.js y extiende la validación y el selector. No se incluyen recintos aún sin modelar. Mantén la geometría compartida entre editor, GLB y presentación.
+Para otro salón crea su archivo (como src/venue-espejos.js), regístralo en src/venues.js y extiende la validación y el selector. No se incluyen recintos aún sin modelar. Mantén la geometría compartida entre editor, GLB y presentación.
 
-Three.js conserva su licencia MIT. Modelo y fotografías son los recursos proporcionados para este proyecto. Véase THIRD_PARTY_NOTICES.md.
+Three.js conserva su licencia MIT. Modelo y fotografías son los recursos proporcionados para este proyecto; los objetos 3D de public/assets/props se generaron con Meshy para este proyecto. Véase THIRD_PARTY_NOTICES.md.

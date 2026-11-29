@@ -7,3 +7,55 @@
 .walk-mode .hint,.clean .walk-controls{display:none!important}button{touch-action:manipulation}.walk-controls button{touch-action:none}#stage canvas{user-select:none;-webkit-user-select:none}
 
 .model-ready .brand,.model-ready .dock{animation:welcome .7s ease-out both}.model-ready .dock{animation-delay:.1s}@keyframes welcome{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}#tour[aria-pressed=true]{background:#355943;color:white}@media(prefers-reduced-motion:reduce){.model-ready .brand,.model-ready .dock{animation:none}}@media(max-width:640px){.quick{gap:4px}.quick .text-btn{font-size:11px;padding:9px 8px}.quick svg{width:14px}}
+
+/* ---- Marca, Ir a…, punto de interés y Solicitar edición ---- */
+.monogram{font:600 14px/1 Georgia,serif;letter-spacing:.06em}.loadbox .monogram{font-size:22px}
+.brand{min-width:0;flex:1 1 auto}.brand-text{min-width:0;padding:3px 10px 4px;border-radius:10px;background:rgba(255,255,252,.72);backdrop-filter:blur(8px)}.brand strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}.brand span{text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.actions{flex:none}
+.request-btn{color:#6f5426;border-color:#cdb68a;background:#fbf6ea;font-weight:550}.request-btn svg{stroke:#8a6a33}
+@media(hover:hover){.request-btn:hover{background:#f6ecd6}}
+.goto-btn[aria-expanded=true]{color:#fff;background:#344a3e;border-color:#344a3e}
+.poi-bar{position:fixed;top:84px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);z-index:6;max-width:calc(100% - 140px);backdrop-filter:blur(12px)}
+.poi-bar .icon-btn,.poi-bar .text-btn{box-shadow:none;min-height:44px}.poi-bar .text-btn{font-size:12px;padding:8px 12px}
+.poi-name{min-width:150px;max-width:300px;text-align:center;padding:0 6px;overflow:hidden}.poi-name small{display:block;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}.poi-name strong{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#poiSpin[aria-pressed=true]{color:#fff;background:#344a3e;border-color:#344a3e}
+.at-poi .toast{top:150px}
+.goto-panel{right:auto;left:max(24px,env(safe-area-inset-left));width:340px}
+.poi-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.poi-btn,.table-btn{display:flex;align-items:center;gap:9px;min-height:52px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:#f8f7f2;text-align:left;font-size:12.5px;line-height:1.25}
+.poi-btn svg{width:20px;height:20px;fill:none;stroke:#8a6a33;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.poi-btn[aria-current=true],.table-btn[aria-current=true]{background:#344a3e;color:#fff;border-color:#344a3e}.poi-btn[aria-current=true] svg{stroke:#e9d6a8}
+#tablesBlock{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.table-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;max-height:210px;overflow:auto;overscroll-behavior:contain;padding:2px}
+.table-btn{min-height:44px;justify-content:center;text-align:center;font-size:12px;padding:6px 8px}
+.poi-orbit{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;min-height:44px}
+.edit-dialog{border:0;border-radius:22px;padding:22px;width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink);background:#fffffc;box-shadow:0 24px 70px rgba(30,41,37,.28)}
+.edit-dialog::backdrop{background:rgba(30,41,37,.42);backdrop-filter:blur(3px)}
+.edit-dialog .panel-head{margin-bottom:6px}.edit-dialog h2{font:24px Georgia,serif;margin:0}.edit-dialog .close{min-width:44px;min-height:44px;font-size:28px}
+.edit-lead{margin:0 0 16px;color:var(--muted);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{min-height:44px;padding:8px 15px;border-radius:22px;border:1px solid #d6cdb9;background:#f8f5ec;font-size:13px}
+.chip[aria-pressed=true]{background:#344a3e;border-color:#344a3e;color:#fff}
+.field-label{display:block;font-size:13px;font-weight:600;margin-bottom:7px}
+.edit-dialog textarea{display:block;width:100%;min-height:118px;resize:vertical;padding:12px 13px;border:1px solid #cfc8b8;border-radius:13px;background:#fbfaf6;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+.edit-dialog textarea:focus-visible{outline:3px solid #aa874e;outline-offset:2px}.edit-dialog textarea[aria-invalid=true]{border-color:#a4553c}
+.edit-attach{margin-top:12px;min-height:48px;font-size:13px}.edit-attach small{display:block;color:var(--muted);font-size:12px}.edit-attach input{width:22px;height:22px}
+.edit-error{min-height:20px;margin:8px 0 4px;color:#9a4630;font-size:13px}
+.edit-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}.edit-actions .text-btn{min-height:48px;padding:10px 18px;font-size:14px;box-shadow:none}
+.wa-btn{background:#2f5d45;color:#fff;border-color:#2f5d45;font-weight:600}.wa-btn svg{stroke:#fff}
+@media(hover:hover){.wa-btn:hover{background:#264d39}.chip:hover{border-color:#b9a57d}}
+.clean .poi-bar,.clean .goto-panel{display:none!important}
+.quick .text-btn{white-space:nowrap}@media(max-width:430px){#clean span{display:none}#clean{width:44px;padding:9px}}
+.zoom-tools button{width:44px;height:44px}@media(max-width:600px){.zoom-tools button{width:44px;height:44px}.actions .text-btn,.actions .icon-btn{min-width:44px;min-height:44px}}
+@media(max-width:1100px){.poi-bar{top:80px}}
+@media(max-width:600px){
+ .monogram{font-size:12px}.brand strong,.brand span{max-width:100%}
+ .actions .request-btn{width:auto;min-width:0;padding:9px 11px}.actions .request-btn span{display:inline;font-size:12px}
+ .poi-bar{top:64px;left:12px;right:12px;transform:none;max-width:none;justify-content:space-between}.poi-name{min-width:0;flex:1}.poi-bar .text-btn span{display:none}.poi-bar .text-btn{width:44px;padding:9px}
+ .at-poi .toast{top:128px}
+ .goto-panel{left:10px;right:10px;width:auto;max-width:none;top:auto;bottom:max(10px,env(safe-area-inset-bottom));max-height:68dvh;border-radius:20px;z-index:12}
+ .edit-dialog{padding:18px;border-radius:20px}.edit-actions .text-btn{flex:1}
+}
+@media(max-width:420px){#fullscreen{display:none}.actions .request-btn span{font-size:11px}}
+@media(max-height:480px) and (orientation:landscape){.poi-bar{top:54px}.goto-panel{top:54px;max-height:calc(100dvh - 64px)}}
+@media(prefers-reduced-motion:reduce){.edit-dialog::backdrop{backdrop-filter:none}}
