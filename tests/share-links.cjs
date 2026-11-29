@@ -199,6 +199,7 @@ async function startServer(port){
   await off.close();
   check('?salon=espejos sigue abriendo',await old.locator('.brand strong').innerText()==='Salón de los Espejos');
   await old.screenshot({path:path.join(OUT,'visor-espejos-1280.png')});
+  await old.close();
   // Puntos de interés de JCHVenues.views: se sustituyen por una lista fija (con uno inválido) para probar al visor, no al salón
   const poiPage=await newPage({width:1280,height:800});
   await poiPage.route('**/assets/venues.js',async route=>{const r=await route.fetch();route.fulfill({response:r,body:(await r.text())+"\n;JCHVenues.views=(l=>l.venue!=='espejos'?[]:[{id:'entrada',label:'Entrada',icon:'entrada',target:[11,1.2,2],position:[11,1.7,-4]},{id:'pista',label:'Pista de baile',icon:'pista',target:[l.floorX,0,l.floorZ],position:[l.floorX+5,4,l.floorZ+5]},{id:'malo',label:'Inválido',target:[1,2],position:[0,0,0]}]);"})});
@@ -209,8 +210,10 @@ async function startServer(port){
   await poiPage.waitForFunction(()=>__viewerStats.poi==='p-pista'&&!__viewerStats.animating,null,{timeout:15000});
   const pista=await poiPage.evaluate(()=>{const s=__viewerStats;return {dx:s.camera[0]-s.target[0],dy:s.camera[1]-s.target[1],dz:s.camera[2]-s.target[2],theta:0}});
   check('Coordenadas del modelo → mundo con escala z = −1',Math.abs(pista.dy-4)<.05&&Math.abs(Math.hypot(pista.dx,pista.dz)-Math.hypot(5,5))<.3&&pista.dx>4&&pista.dz<-4);
-  await poiPage.waitForTimeout(900);await poiPage.screenshot({path:path.join(OUT,'visor-espejos-pista-1280.png')});
-  await poiPage.locator('#tour').click();await poiPage.waitForFunction(()=>__viewerStats.poi==='p-entrada',null,{timeout:12000});
+  // La captura se toma con la vista en reposo: con WebGL por software, el giro continuo de Espejos no deja cuadros libres.
+  await poiPage.waitForTimeout(900);await poiPage.evaluate(()=>{const a=document.getElementById('auto');if(a.checked)a.click()});await poiPage.waitForFunction(()=>!__viewerStats.spinning&&!__viewerStats.animating,null,{timeout:60000});
+  await poiPage.screenshot({path:path.join(OUT,'visor-espejos-pista-1280.png'),timeout:120000});
+  await poiPage.locator('#tour').click();await poiPage.waitForFunction(()=>__viewerStats.poi==='p-entrada',null,{timeout:90000});
   check('El recorrido pasa por los puntos de interés',true);
   await poiPage.locator('#tour').click();
   check('Sin errores de JavaScript en las páginas',errors.length===0||(console.log(errors),false));
