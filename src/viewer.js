@@ -171,7 +171,7 @@ function setupInteractions(){
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(T.MathUtils.clamp(e.deltaY,-160,160)*.0018));},{passive:false});
  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>selectView(b.dataset.view));
  $('goto').onclick=()=>openGoto($('gotoPanel').hidden);$('closeGoto').onclick=()=>{openGoto(false);$('goto').focus()};$('poiPrev').onclick=()=>stepPoi(-1);$('poiNext').onclick=()=>stepPoi(1);$('poiSpin').onclick=()=>{if(reduced&&!$('auto').checked){toast('El giro está desactivado porque tu dispositivo pide reducir el movimiento.');return}stopTour();animation=null;$('auto').checked=!$('auto').checked;syncSpin();requestRender()};setupEditRequest();
- $('tour').onclick=()=>touring?stopTour():startTour();
+ $('tour').onclick=()=>{if(touring){stopTour();$('auto').checked=false;syncSpin()}else startTour()};
  $('zoomIn').onclick=()=>zoom(.82);$('zoomOut').onclick=()=>zoom(1.22);$('roofQuick').onclick=()=>setRoof(!$('roof').checked);$('roof').onchange=()=>setRoof($('roof').checked);$('wall').onchange=()=>setWall($('wall').checked);
  const panelOpen=show=>{$('panel').hidden=!show;$('settings').setAttribute('aria-expanded',String(show));if(show)openGoto(false);};$('settings').onclick=()=>panelOpen($('panel').hidden);$('closePanel').onclick=()=>panelOpen(false);
  $('exposure').oninput=()=>{$('exposureValue').textContent=$('exposure').value+' %';setLights(activeLight);};$('fill').oninput=()=>{$('fillValue').textContent=$('fill').value+' %';setLights(activeLight);};document.querySelectorAll('[data-light]').forEach(b=>b.onclick=()=>setLights(b.dataset.light));

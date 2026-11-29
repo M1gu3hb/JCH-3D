@@ -16,7 +16,7 @@ async function startServer(port){
  const port=await freePort(),base='http://127.0.0.1:'+port,server=await startServer(port);
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const errors=[];
- const newPage=async(viewport,opts={})=>{const ctx=await browser.newContext({viewport,...opts});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());return p};
+ const newPage=async(viewport,opts={})=>{const ctx=await browser.newContext({viewport,...opts});const p=await ctx.newPage();p.setDefaultNavigationTimeout(120000);p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());return p};
  try{
   // ---------- Editor + diálogo de compartir ----------
   // Anfitrión del diálogo: el editor real (propuesta de 23 mesas) o, si el editor no arranca, una página mínima
@@ -166,6 +166,9 @@ async function startServer(port){
   await viewer.locator('#tour').click();await viewer.waitForTimeout(300);
   check('El recorrido arranca',await viewer.evaluate(()=>__viewerStats.tour));
   await viewer.locator('#tour').click();
+  check('Pausar el recorrido detiene también el giro',await viewer.evaluate(()=>!document.getElementById('auto').checked));
+  // Esta página ya no se usa: se cierra para que no compita por la CPU con las siguientes (WebGL por software).
+  await viewer.close();
   // Tablet vertical
   const tv=await newPage({width:820,height:1180},{hasTouch:true,isMobile:true});
   await tv.goto(base+'/xv-valeria');await tv.waitForFunction(()=>window.__viewerReady||window.__viewerError,null,{timeout:120000,polling:200});
