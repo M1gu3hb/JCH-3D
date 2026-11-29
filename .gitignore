@@ -7,3 +7,4 @@ artifacts/
 .DS_Store
 
 public/assets/models/encanto-propuesta.glb
+tools/out/

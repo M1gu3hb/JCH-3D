@@ -1,35 +1,42 @@
 # Salón de los Espejos
 
-Reconstrucción del 5 de octubre de 2026 basada en el repositorio público de la misma cuenta: [M1gu3hb/jardines-club-hipico](https://github.com/M1gu3hb/jardines-club-hipico).
+Levantamiento del 29 de noviembre de 2026 a partir del recorrido en video del salón vacío (`salón completo.mp4`, 102 s, 1080p) y de las fotos del sitio [M1gu3hb/jardines-club-hipico](https://github.com/M1gu3hb/jardines-club-hipico). Sustituye a la reconstrucción anterior, que era una aproximación hecha solo con fotos y no coincidía con el salón.
 
-Se revisaron las 209 imágenes originales del catálogo mediante hojas de contacto, las 20 fotos asociadas al salón en `src/data/site-data.json`, 45 candidatos adicionales a resolución original y 24 fotogramas de sus dos videos. `espejos-reference-audit.json` registra rutas y hashes de los originales consultados. Las variantes de resolución del sitio son derivados de esas mismas fotos.
+## Cómo se midió
 
-## Elementos observados y representados
+1. **Reconstrucción por fotogrametría.** Se extrajeron 611 fotogramas (6 por segundo) y se resolvió la posición de la cámara y una nube de 42 600 puntos con COLMAP. Se registraron 598 fotogramas.
+2. **Vertical.** Se obtuvo de los puntos de fuga de las aristas verticales (columnas, marcos de ventanas). Ajustar un plano al piso no sirve en este salón porque tiene varios niveles.
+3. **Escala.** Se midió el periodo de la retícula de loseta en la ortofoto del piso: 1 unidad de la reconstrucción = **2.716 m**, con loseta de **33.3 cm**. Se comprobó con la mesa redonda de 1.5 m, las sillas Tiffany y la altura de la cámara (1.5 m).
+4. **Planta y alturas.** Cada muro, escalón, columna y nivel se obtuvo ajustando líneas y planos a la nube de puntos y proyectando píxeles del video sobre el modelo.
+5. **Comprobación.** El modelo se dibuja desde las mismas posiciones de cámara del video y se compara lado a lado con el fotograma real.
 
-| Referencias | Detalle |
-| --- | --- |
-| GqNFCgG, q5hBmrM, bzohmTK, LrtwYEZ | Muro lateral de espejos, zócalo y cornisa curva de madera, friso de cascadas y plantas |
-| GqNFCgG, q5hBmrM, LrtwYEZ, OoMjnAm | Columnas con revestimiento de espejo, madera, pantallas y luminarias |
-| bzohmTK, LrtwYEZ, XTHL647, q5hBmrM | Loseta clara en nivel elevado, madera inferior y acceso mediante peldaños |
-| 9JCYX0D, q5hBmrM, WJxhev8, DC5DttY | Ventanales, cortinas blancas recogidas, alfombra y muebles lounge |
-| YVHuwPU, OVVYNcO | Arco blanco interior y escalera a su derecha |
-| WPHVZ6S, 1RPrf68, oz3NIjf, xa0MONI | Barra, estantes, botellas y celosías decorativas de ramas |
-| LYb2wYX, 9JCYX0D, IxvKC6G | Escenario junto a ventanales y equipos de sonido |
+## Lo que salió del levantamiento
 
-La orientación adoptada mira desde el arco hacia el salón: espejos a la derecha, ventanas y zona de madera a la izquierda. El modelo organiza las vistas en un recinto consistente, sin copiar montajes o personas de un evento concreto.
+- La planta **no es un rectángulo**: es un polígono con los extremos sesgados unos 60°, de unos 29 × 39 m en sus extremos.
+- La **entrada está en el extremo sur**, a nivel de alfombra, con una rampa desde la puerta (55 cm más abajo) y una rampa blanca que sube a la loseta.
+- **Niveles** (m sobre la alfombra): alfombra 0 · pista de madera 0.03 · loseta y zona roja 0.42 · plataformas y escenario 0.54 · mezanine 2.62.
+- **Techos**: nicho de espejos 2.40 · plataformas 3.10 · salón 3.78 con pendiente hacia el mezanine · mezanine 5.00.
+- La zona roja está al nivel de la loseta, con rampa roja desde la alfombra del fondo.
+- La escalera al mezanine corre a lo largo del muro (z 12.8 → 16.9). El mezanine tiene solo 2 a 2.5 m de fondo.
+- Cinco columnas de espejo con pantalla sobre el borde de la loseta y cinco en el nicho bajo el mezanine.
 
-Los acabados de madera, piedra y cascadas se muestrean de GqNFCgG, fotografía del mismo sitio. El emblema del arco usa el logotipo real aMxWuH8 del sitio. Loseta, parquet, cortinas, celosías y mobiliario se generan en geometría y texturas locales. Los reflejos usan una captura del entorno del modelo; son aproximados, no un cálculo óptico de cada espejo plano.
+Las constantes están en `src/venue-espejos.js` (`Y`, `P`, `POLY`, `COLS_Z`). El sistema de coordenadas del modelo es **x: ventanales → espejos**, **z: entrada → barra**.
 
-## Escala pendiente de confirmar
+## Qué representa el modelo
 
-El repositorio del sitio dice expresamente que no hay metros cuadrados ni medidas de pistas por espacio (`rediseño-sitio-web/15-PREGUNTAS-ABIERTAS.md`, «NINGUNA MEDIDA»). No se han inferido medidas confirmadas a partir de la capacidad comercial del salón.
+Pisos por nivel (alfombra, madera, loseta de 33.3 cm, zona roja), frentes de plataforma, escenario con frente de celosía y medallones, escalones y barandales de madera, ventanales con manguetería y visillos amarrados, muro sur de cristal con la puerta, mural de cerezos, escalera, mezanine con pretil, remate de tronco y mural de cascada, nicho de espejos con banca y columnas, muro de piedra con postes, biombos rojos de celosía de hojas, barra con estantes, botellas, cubierta y barriles, fondo iluminado del túnel, columnas de espejo con pantallas, columnas blancas, bocinas, estructura de luces, cortinas vino del escenario y techos inclinados.
 
-La base inicial de Espejos es **16 × 28 m**, con pista **5.8 × 12 m**, exclusivamente como proporciones estimadas para editar. Ancho y fondo del salón, ancho y largo de la pista son ajustables en el panel Espacio. Los niveles iniciales de 0.40 m y 0.65 m, alturas, columnas y posiciones arquitectónicas también son aproximaciones visuales. Hace falta un levantamiento para cerrar un montaje a escala exacta. Esta condición aparece en la interfaz y en los metadatos del GLB.
+Opciones del salón (pestaña **Salón**): cortinas del escenario **recogidas o extendidas**, visillos de los ventanales **amarrados, sueltos o sin visillos**, y mezanine **normal o transparente** para ver el nicho.
 
-La propuesta de ejemplo contiene 21 mesas y 210 sillas Tiffany; no constituye una capacidad máxima ni un montaje aprobado del salón.
+## Aproximaciones que quedan
 
-## Datos entre salones
+- Las posiciones de las columnas de espejo del nicho y del biombo rojo pequeño son aproximadas (el video las muestra poco).
+- Los espejos reflejan un entorno capturado del propio salón, no un reflejo plano exacto.
+- La textura de piedra y el paisaje exterior son genéricos.
+- El video no recorre la cocina, los baños ni el túnel de acceso al bar; no están modelados.
 
-Se conserva `version: 1`. Los JSON antiguos sin `venue` siguen siendo Encanto. Espejos añade `venue: "espejos"`, `hallW`, `hallD`, `floorW`, `floorD`. Validación, cámara, colisiones, alturas de mobiliario, pista y exportación consultan las mismas métricas del salón.
+Para afinar cualquier medida conviene un video nuevo que muestre esa zona de cerca y de frente.
 
-El selector guarda y recupera distribuciones por salón. Metadatos y administración tienen claves independientes. Mis eventos puede contener ambos salones. Los enlaces de presentación y el HTML autónomo transportan el salón correcto, texturas y materiales; invitados y presupuesto quedan fuera de la presentación pública.
+## Distribución de ejemplo (XV años)
+
+`public/assets/models/espejos-propuesta.json`: 14 mesas cuadradas de 1.20 m con 8 sillas (9 sobre la loseta y 5 sobre la alfombra del fondo) y mesa principal de 3.60 m para 7 con silla alta al centro, 119 lugares en total. Cabina y equipo de DJ en el escenario, cabina de fotos sobre la plataforma junto a la entrada, mesa de dulces y pastel a su pie, futbolito y hockey de aire en el nicho, periqueras en el mezanine y junto a la barra. No representa la capacidad máxima del salón.
