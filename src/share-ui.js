@@ -94,7 +94,7 @@ function open(options={}){
 
  // --- Opciones de la vista (JCHShare.settings)
  const s0=JCHShare.settings(snapshot.settings);
- const optLight=h('select',{id:id('light'),class:'jsu-input'},h('option',{value:'studio'},'Estudio'),h('option',{value:'day'},'Luz natural'),h('option',{value:'warm'},'Cálida'));
+ const optLight=h('select',{id:id('light'),class:'jsu-input'},h('option',{value:'studio'},'Estudio'),h('option',{value:'day'},'Luz natural'),h('option',{value:'warm'},'Cálida'),h('option',{value:'party'},'Fiesta (noche)'));
  const optExposure=h('input',{id:id('exposure'),type:'range',min:'35',max:'200',step:'5'}),outExposure=h('output',{});
  const optFill=h('input',{id:id('fill'),type:'range',min:'20',max:'200',step:'5'}),outFill=h('output',{});
  const optBg=h('select',{id:id('background'),class:'jsu-input'},h('option',{value:'ivory'},'Marfil'),h('option',{value:'white'},'Blanco'),h('option',{value:'dark'},'Oscuro'));

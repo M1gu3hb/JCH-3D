@@ -18,13 +18,16 @@ Levantamiento del 29 de noviembre de 2026 a partir del recorrido en video del sa
 - **Techos**: nicho de espejos 2.40 · plataformas 3.10 · salón 3.78 con pendiente hacia el mezanine · mezanine 5.00.
 - La zona roja está al nivel de la loseta, con rampa roja desde la alfombra del fondo.
 - La escalera al mezanine corre a lo largo del muro (z 12.8 → 16.9). El mezanine tiene solo 2 a 2.5 m de fondo.
-- Cinco columnas de espejo con pantalla sobre el borde de la loseta y cinco en el nicho bajo el mezanine.
+- Cinco columnas de espejo sobre el borde de la loseta, cada una con una pantalla alta que mira hacia las mesas de la loseta, y cinco en el nicho bajo el mezanine.
+- El escenario es una tarima blanca de 4.55 m de frente con celosía de líneas negras y **tres medallones con el emblema del salón**; termina en una esquina (z 15.1) desde donde sigue liso el frente de la plataforma norte. Las cortinas vino cuelgan a los lados de la boca del escenario, nunca al centro.
+- El muro de la entrada es blanco, con espejitos cuadrados salpicados y una jardinera corrida con plantas al pie.
+- El muro del fondo del mezanine es turquesa.
 
 Las constantes están en `src/venue-espejos.js` (`Y`, `P`, `POLY`, `COLS_Z`). El sistema de coordenadas del modelo es **x: ventanales → espejos**, **z: entrada → barra**.
 
 ## Qué representa el modelo
 
-Pisos por nivel (alfombra, madera, loseta de 33.3 cm, zona roja), frentes de plataforma, escenario con frente de celosía y medallones, escalones y barandales de madera, ventanales con manguetería y visillos amarrados, muro sur de cristal con la puerta, mural de cerezos, escalera, mezanine con pretil, remate de tronco y mural de cascada, nicho de espejos con banca y columnas, muro de piedra con postes, biombos rojos de celosía de hojas, barra con estantes, botellas, cubierta y barriles, fondo iluminado del túnel, columnas de espejo con pantallas, columnas blancas, bocinas, estructura de luces, cortinas vino del escenario y techos inclinados.
+Pisos por nivel (alfombra, madera, loseta de 33.3 cm, zona roja), frentes de plataforma, escenario con frente de celosía y tres medallones, escalones y barandales de madera, ventanales con manguetería y visillos amarrados, muro sur de cristal con la puerta, muro de espejitos con jardinera, mural de cerezos, escalera, mezanine con pretil, remate de tronco y muro turquesa, nicho de espejos con banca y columnas, muro de piedra con postes, biombos rojos de celosía de hojas, barra con estantes, botellas, cubierta y barriles, fondo iluminado del túnel, columnas de espejo con pantallas, columnas blancas, bocinas, estructura de luces, cortinas vino del escenario y techos inclinados.
 
 Opciones del salón (pestaña **Salón**): cortinas del escenario **recogidas o extendidas**, visillos de los ventanales **amarrados, sueltos o sin visillos**, y mezanine **normal o transparente** para ver el nicho.
 
@@ -33,10 +36,11 @@ Opciones del salón (pestaña **Salón**): cortinas del escenario **recogidas o 
 - Las posiciones de las columnas de espejo del nicho y del biombo rojo pequeño son aproximadas (el video las muestra poco).
 - Los espejos reflejan un entorno capturado del propio salón, no un reflejo plano exacto.
 - La textura de piedra y el paisaje exterior son genéricos.
+- El muro turquesa del mezanine lleva en la realidad un mural en un tramo; el video no lo muestra con nitidez y se dejó liso.
 - El video no recorre la cocina, los baños ni el túnel de acceso al bar; no están modelados.
 
 Para afinar cualquier medida conviene un video nuevo que muestre esa zona de cerca y de frente.
 
 ## Distribución de ejemplo (XV años)
 
-`public/assets/models/espejos-propuesta.json`: 14 mesas cuadradas de 1.20 m con 8 sillas (9 sobre la loseta y 5 sobre la alfombra del fondo) y mesa principal de 3.60 m para 7 con silla alta al centro, 119 lugares en total. Cabina y equipo de DJ en el escenario, cabina de fotos sobre la plataforma junto a la entrada, mesa de dulces y pastel a su pie, futbolito y hockey de aire en el nicho, periqueras en el mezanine y junto a la barra. No representa la capacidad máxima del salón.
+`public/assets/models/espejos-propuesta.json`: 13 mesas cuadradas de 1.20 m con 8 sillas (9 sobre la loseta, alternadas en dos filas para cubrirla, y 4 sobre la alfombra del fondo) y mesa principal de 3.60 m para 7 con silla alta al centro, 111 lugares en total. Cabina y equipo de DJ en el escenario, cabina de fotos sobre la plataforma junto a la entrada, mesa de dulces y pastel a su pie, futbolito y hockey de aire en el nicho, periqueras en el mezanine y junto a la barra. No representa la capacidad máxima del salón.

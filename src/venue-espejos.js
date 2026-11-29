@@ -39,7 +39,7 @@ const P = {
   stoneEnd: [12.9, 38.45], redBack: [12.3, 36.5], barWallS: [11.1, 34.1], barWallN: [3.55, 38.5],
   tunnelW: [0.5, 33.4], barWinN: [1.6, 31.6],
   // escenario y plataformas
-  stA: [10.3, 17.2], stB: [13.4, 10.3], stC: [11.82, 7.91],
+  stA: [10.45, 15.1], stB: [13.4, 10.3], stC: [11.82, 7.91],
   p1S: [23.2, 4.1],
   // pista y alfombras
   F: [15.84, 8.77], Tc: [TILE_X, 12.6], tileS: [23.9, 9.1], G: [21.47, 5.23],
@@ -50,7 +50,7 @@ const P = {
 };
 const POLY = {
   hall: [P.w1, P.w2, P.s1, P.s2, P.ne, P.stoneEnd, P.redBack, P.barWallS, P.barWallN, P.tunnelW, P.barWinN],
-  stage: [[WEST_X, 17.2], P.stA, P.stB, P.stC, P.w2],
+  stage: [[WEST_X, 17.2], [PLAT2_X, 17.2], P.stA, P.stB, P.stC, P.w2],
   plat1: [P.stB, P.p1S, P.s1, P.stC],
   plat2: [[WEST_X, 17.2], [PLAT2_X, 17.2], [PLAT2_X, 28.0], P.w1],
   north: [P.w1, [PLAT2_X, 28.0], [PLAT2_X, 31.9], [14.6, 31.9], [14.6, 32.4], P.redS, P.barWallS, P.barWallN, P.tunnelW, P.barWinN],
@@ -65,6 +65,9 @@ const POLY = {
   entryRamp: [[24.5, 1.25], [26.9, 1.1], [26.6, 5.4], [24.2, 5.4]],
   mezz: [[parapetX(STAIR_Z1), STAIR_Z1], [eastX(STAIR_Z1), STAIR_Z1], [25.24, 30.87], MZN],
 };
+// Tarima blanca del escenario: 4.55 m de frente con celosía y tres medallones, desde la esquina norte (stA) hacia stB.
+const ST_LEN = 4.55;
+const ST0 = (() => { const L = Math.hypot(P.stB[0] - P.stA[0], P.stB[1] - P.stA[1]); return [P.stA[0] + (P.stB[0] - P.stA[0]) * ST_LEN / L, P.stA[1] + (P.stB[1] - P.stA[1]) * ST_LEN / L]; })();
 const COLS_Z = [13.4, 17.6, 21.9, 26.0, 30.2];           // columnas de espejo en el borde de loseta
 const NOOK_COLS_Z = [18.4, 21.3, 24.2, 27.1, 30.0];
 const nookColX = z => parapetX(z) + 0.18;  // columnas del frente del nicho
@@ -118,7 +121,7 @@ function obstacles() {
   for (const z of COLS_Z) box(TILE_X - 0.16, z, 0.2, 'columna');
   for (const z of NOOK_COLS_Z) box(nookColX(z), z, 0.2, 'columna del nicho');
   for (const z of [19.2, 23.1, 27.0]) box(PLAT2_X - 0.15, z, 0.16, 'columna');
-  box(24.28, 9.47, 0.16, 'columna');
+  box(24.28, 9.47, 0.16, 'columna'); box(P.stA[0] - 0.1, P.stA[1] - 0.1, 0.16, 'columna del escenario'); box(ST0[0] - 0.12, ST0[1] - 0.08, 0.16, 'columna del escenario');
   for (let z = STAIR_Z0 - 0.2; z < STAIR_Z1; z += 0.5) out.push({ x1: eastX(z) - 1.5, z1: z, x2: eastX(z), z2: z + 0.5, label: 'escalera al mezanine' });
   // nicho: muro de espejos del fondo
   for (let z = STAIR_Z1; z < 30.7; z += 0.5) out.push({ x1: eastX(z) - 0.42, z1: z, x2: eastX(z), z2: z + 0.5, label: 'muro de espejos' });
@@ -149,7 +152,7 @@ function views(state) {
     v('principal', 'Mesa principal', [15.4, 2.0, 24.6], [8.9, 1.3, 24.6], 'star'),
     v('dulces', 'Mesa de dulces y pastel', [21.2, 2.0, 11.0], [17.6, 0.9, 7.6], 'cake'),
     v('fotos', 'Cabina de fotos', [20.8, 2.2, 8.2], [18.6, 1.6, 4.4], 'camera'),
-    v('juegos', 'Juegos', [19.7, 1.95, 23.1], [25.4, 0.9, 23.1], 'game'),
+    v('juegos', 'Juegos', [21.6, 2.7, 22.2], [25.3, 0.6, 23.0], 'game'),
     v('bar', 'Bar', [11.6, 2.2, 28.6], [6.4, 1.4, 34.6], 'glass'),
     v('mezanine', 'Desde el mezanine', [25.2, 4.4, 27.4], [13, 0.4, 19], 'up'),
     v('mesas', 'Zona de mesas', [22.6, 3.4, 30.2], [20.4, 0.6, 21], 'table'),
@@ -172,7 +175,7 @@ const photos = {};
 let pending;
 function ready() {
   if (!pending) {
-    const files = { cerezos: 'espejos-cerezos.jpg', cascada: 'espejos-cascada.jpg', madera: 'espejos-madera.jpg', piedra: 'espejos-piedra.jpg', tunel: 'espejos-tunel.jpg', exterior: 'espejos-exterior.jpg', logo: 'jch-logo.png', celosia: 'celosia.png' };
+    const files = { cerezos: 'espejos-cerezos.jpg', madera: 'espejos-madera.jpg', piedra: 'espejos-piedra.jpg', tunel: 'espejos-tunel.jpg', exterior: 'espejos-exterior.jpg', logo: 'jch-logo.png', celosia: 'celosia.png' };
     pending = Promise.all(Object.entries(files).map(([k, f]) => new Promise((resolve, reject) => {
       const map = new T.Texture(); map.colorSpace = k === 'celosia' ? T.NoColorSpace : T.SRGBColorSpace; map.anisotropy = 4; map.userData.shared = true; photos[k] = map;
       const img = new Image();
@@ -221,11 +224,14 @@ const TEX = {
     for (const [a, b, c, d] of L) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
     g.lineWidth = 12; g.strokeRect(0, 0, w, h);
   }),
+  // medallón de bronce con el emblema del salón (jch-logo.png, cargado en ready())
   medallion: () => canvasTex('medallion', 256, 256, (g, w) => {
-    g.clearRect(0, 0, w, w); const gr = g.createRadialGradient(128, 128, 20, 128, 128, 128); gr.addColorStop(0, '#4a3d2e'); gr.addColorStop(1, '#201a14');
-    g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.strokeStyle = '#6d5b40'; g.lineWidth = 7;
-    for (const r of [112, 86]) { g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke(); }
-    g.fillStyle = '#8d7650'; g.font = 'bold 62px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('JCH', 128, 132);
+    g.clearRect(0, 0, w, w); const gr = g.createRadialGradient(128, 128, 20, 128, 128, 128); gr.addColorStop(0, '#4a3d2e'); gr.addColorStop(1, '#1c1712');
+    g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.strokeStyle = '#7a6645'; g.lineWidth = 6;
+    for (const r of [118, 104]) { g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke(); }
+    const img = photos.logo && photos.logo.image;
+    if (img) { const c = document.createElement('canvas'); c.width = c.height = 176; const q = c.getContext('2d'); q.drawImage(img, 0, 0, 176, 176); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#c2a468'; q.fillRect(0, 0, 176, 176); g.drawImage(c, 40, 40); }
+    else { g.fillStyle = '#c2a468'; g.font = 'bold 62px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('JCH', 128, 132); }
   }, false),
   // vinil del desierto en la puerta
   door: () => canvasTex('doorDecal', 256, 512, (g, w, h) => {
@@ -345,20 +351,21 @@ function build(c) {
   quad([14.6, 0.004, 31.2], [TILE_X, Y.tile, 31.2], [TILE_X, Y.tile, 32.4], [14.6, 0.004, 32.4], mt.red, 'Rampa de alfombra roja');
   wall([14.6, 32.4], P.redS, Y.tile, Y.plat, mt.band);
   // tapa blanca brillante del escenario (el trapecio del frente)
-  { const inA = shift(P.stA, normal(P.stA, P.stB), -2.6), inB = shift(P.stB, normal(P.stA, P.stB), -2.6);
-    flat([P.stA, P.stB, inB, inA], Y.plat + 0.012, std(0xf6f5f1, { roughness: 0.12 }), 1, venue, 'Piso blanco del escenario'); }
+  { const n0 = normal(P.stA, P.stB), d = inPoly(POLY.stage, ...shift(lerp(P.stA, ST0, .5), n0, 0.4)) ? 1.7 : -1.7;
+    flat([P.stA, ST0, shift(ST0, n0, d), shift(P.stA, n0, d)], Y.plat + 0.012, std(0xf6f5f1, { roughness: 0.12 }), 1, venue, 'Piso blanco del escenario'); }
 
   /* ── 2. Frentes de plataformas, escalones y barandales ── */
   const front = (a, b, y0 = Y.carpet, y1 = Y.plat) => { wall(a, b, y0, y1 - 0.13, mt.white, { name: 'Frente de plataforma' }); wall(a, b, y1 - 0.13, y1, mt.band); };
-  front([PLAT2_X, 17.2], [PLAT2_X, 20.7], Y.wood); front([PLAT2_X, 22.2], [PLAT2_X, 31.0]);
+  front(P.stA, [PLAT2_X, 20.7], Y.wood); front([PLAT2_X, 22.2], [PLAT2_X, 31.0]);
   front(P.stB, along(P.stB, P.p1S, 4.6)); front(along(P.stB, P.p1S, 5.9), P.G);
   wall(P.G, P.p1S, Y.tile, Y.plat, mt.band);
-  // frente del escenario: paneles con líneas negras y medallones
-  { const L = dist(P.stA, P.stB), n = Math.round(L / 1.9), pm = std(0xffffff, { map: rep(TEX.stage(), 1, 1), roughness: 0.6 });
-    wall(P.stA, P.stB, Y.wood, Y.plat, pm, { tu: L / n, tv: Y.plat - Y.wood, name: 'Frente del escenario' });
-    const nrm = normal(P.stA, P.stB), sg = inPoly(POLY.dance, ...shift(lerp(P.stA, P.stB, .5), nrm, 0.3)) ? 1 : -1;
-    const med = new T.MeshStandardMaterial({ map: TEX.medallion(), transparent: true, roughness: 0.6, side: T.DoubleSide });
-    for (let i = 0; i < n; i++) { const p = shift(lerp(P.stA, P.stB, (i + .5) / n), nrm, sg * 0.012), m = add(new T.CircleGeometry(0.2, 28), med, venue, 'Medallón'); m.position.set(p[0], (Y.wood + Y.plat) / 2, p[1]); m.rotation.y = Math.atan2(nrm[0] * sg, nrm[1] * sg); m.castShadow = false; } }
+  // frente del escenario: tres paneles de líneas negras, cada uno con su medallón; el resto del frente es liso
+  { const n = 3, pm = std(0xffffff, { map: rep(TEX.stage(), 1, 1), roughness: 0.6 });
+    wall(P.stA, ST0, Y.wood, Y.plat, pm, { tu: ST_LEN / n, tv: Y.plat - Y.wood, name: 'Frente del escenario' });
+    front(ST0, P.stB, Y.wood);
+    const nrm = normal(P.stA, P.stB), sg = inPoly(POLY.dance, ...shift(lerp(P.stA, ST0, .5), nrm, 0.3)) ? 1 : -1;
+    const med = new T.MeshStandardMaterial({ map: TEX.medallion(), transparent: true, roughness: 0.5, metalness: 0.25, side: T.DoubleSide });
+    for (let i = 0; i < n; i++) { const p = shift(lerp(P.stA, ST0, (i + .5) / n), nrm, sg * 0.014), m = add(new T.CircleGeometry(0.228, 36), med, venue, 'Medallón'); m.position.set(p[0], (Y.wood + Y.plat) / 2, p[1]); m.rotation.y = Math.atan2(nrm[0] * sg, nrm[1] * sg); m.castShadow = false; } }
   /** Escalones que bajan desde la arista a→b (nivel yTop) hacia el lado `n`. */
   function steps(a, b, yTop, yBot, n, risers, tread = 0.3, treadMat = mt.band, riserMat = mt.band) {
     const h = (yTop - yBot) / risers;
@@ -432,18 +439,26 @@ function build(c) {
     const decal = new T.MeshStandardMaterial({ map: TEX.door(), transparent: true, opacity: 0.9, side: T.DoubleSide, roughness: 0.6 });
     wall(doorA, lerp(a, b, .58), DOOR_Y + 0.05, 2.42, decal, { fit: true, off: 0.02, noShadow: true, name: 'Puerta de acceso' }); wall(lerp(a, b, .58), doorB, DOOR_Y + 0.05, 2.42, decal, { fit: true, off: 0.02, noShadow: true, name: 'Puerta de acceso' });
     const n0 = normal(a, b), inw = inPoly(POLY.hall, ...shift(lerp(a, b, .5), n0, 0.6)) ? 1 : -1; { const xa = shift(a, n0, -9 * inw), xb = shift(b, n0, -9 * inw); wall(inw > 0 ? xa : xb, inw > 0 ? xb : xa, -1.5, 7.5, mt.exterior, { tu: 14, tv: 9, parent: extGroup, noShadow: true, name: 'Exterior' }); }
-    flat([shift(a, n0, -inw * 0.05), shift(b, n0, -inw * 0.05), shift(b, n0, -9 * inw), shift(a, n0, -9 * inw)], DOOR_Y - 0.02, mt.concrete, 2, extGroup, 'Terraza de acceso'); }
+    flat([shift(a, n0, -inw * 0.05), shift(b, n0, -inw * 0.05), shift(b, n0, -4.5 * inw), shift(a, n0, -4.5 * inw)], DOOR_Y - 0.02, mt.concrete, 2, extGroup, 'Terraza de acceso'); }
 
   /* ── 4. Muro oriente: celosía de cuadros, mural de cerezos, escalera, mezanine y nicho ── */
   const eA = [eastX(1.0), 1.0], eB = [eastX(MURAL_Z0), MURAL_Z0], eC = [eastX(STAIR_Z1), STAIR_Z1], eD = P.ne;
-  // muro blanco con cuadros de vidrio y remate ondulado
+  // muro blanco de la entrada: espejitos cuadrados salpicados y, al pie, una jardinera corrida con plantas
   { wall(eA, eB, DOOR_Y, 3.7, mt.stucco, { tu: 1.5, tv: 1.5, name: 'Muro oriente' });
-    const part0 = shift(eA, [-1, 0], 0.5), part1 = shift(eB, [-1, 0], 0.5), L = dist(part0, part1);
-    wall(part0, part1, 0, Y.tile + 2.25, mt.stucco, { tu: 1.5, tv: 1.5, name: 'Muro de cuadros' });
-    const r = rng(77), sqA = std(0x8f989c, { roughness: 0.35 }), sqB = std(0xdfeef2, { emissive: 0xcfe6ee, emissiveIntensity: 0.5, roughness: 0.3 }), dirz = (part1[1] - part0[1]) / L, dirx = (part1[0] - part0[0]) / L;
-    for (let i = 0; i < 80; i++) { const t = 0.03 + r() * 0.94, y = 0.75 + r() * 1.55, p = lerp(part0, part1, t), m = box(0.014, 0.15, 0.15, p[0] - 0.012, y, p[1], r() > 0.7 ? sqB : sqA, venue, 'Cuadro de vidrio'); m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(-dirz, dirx) + Math.PI / 2; m.rotation.x = Math.PI / 4; m.castShadow = false; }
-    for (let i = 0; i < 14; i++) { const p = lerp(part0, part1, (i + .5) / 14), m = add(new T.CylinderGeometry(L / 28, L / 28, 0.14, 16, 1, false, 0, Math.PI), mt.stucco); m.rotation.set(Math.PI / 2, 0, Math.PI / 2); m.position.set(p[0], Y.tile + 2.25, p[1]); m.rotation.y = Math.atan2(-dirz, dirx); m.rotation.x = 0; m.rotation.z = Math.PI / 2; m.rotation.order = 'YXZ'; }
-    slab(shift(lerp(part0, part1, .55), [-1, 0], 0.22), shift(part1, [-1, 0], 0.22), Y.tile, Y.tile + 0.42, 0.42, mt.white, { name: 'Jardinera' }); }
+    const part0 = shift(eA, [-1, 0], 0.5), part1 = shift(eB, [-1, 0], 0.5), L = dist(part0, part1), dirz = (part1[1] - part0[1]) / L, dirx = (part1[0] - part0[0]) / L;
+    wall(part0, part1, 0, 3.7, mt.stucco, { tu: 1.5, tv: 1.5, name: 'Muro de espejitos' });
+    const r = rng(77), yaw = Math.atan2(-dirz, dirx) + Math.PI / 2, cell = 0.36;
+    for (let i = 1; i < L / cell - 1; i++) for (let j = 0; j < 7; j++) { if (r() > 0.36) continue;
+      const p = lerp(part0, part1, (i + (j % 2) * 0.5) * cell / L), m = box(0.014, 0.17, 0.17, p[0] - 0.012, 0.95 + j * cell, p[1], mt.mirror, venue, 'Espejito'); m.rotation.y = yaw; m.castShadow = false; }
+    // jardinera: sigue el piso (acceso a nivel de alfombra y luego la loseta)
+    const zJ = 6.6, tJ = (zJ - part0[1]) / (part1[1] - part0[1]), mid = lerp(part0, part1, tJ), soil = std(0x3a2a1c, { roughness: 1 }), greens = [0x2f6b3a, 0x3f8a4a, 0x4f9a3f, 0x275a31].map(c => std(c, { roughness: 0.8 }));
+    for (const [a, b, top] of [[lerp(part0, part1, 0.03), mid, 0.46], [mid, lerp(part0, part1, 0.985), Y.tile + 0.46]]) {
+      slab(shift(a, [-1, 0], 0.26), shift(b, [-1, 0], 0.26), 0, top, 0.46, mt.white, { name: 'Jardinera' });
+      slab(shift(a, [-1, 0], 0.26), shift(b, [-1, 0], 0.26), top, top + 0.012, 0.36, soil, { name: 'Tierra de la jardinera' });
+      const n = Math.round(dist(a, b) / 0.42);
+      for (let i = 0; i < n; i++) { const c = shift(lerp(a, b, (i + .5) / n), [-1, 0], 0.26 + (r() - .5) * 0.1), g1 = greens[(r() * 4) | 0], g2 = greens[(r() * 4) | 0];
+        const bush = add(new T.IcosahedronGeometry(0.17 + r() * 0.06, 1), g1, venue, 'Planta'); bush.position.set(c[0], top + 0.16, c[1]); bush.scale.set(1, 0.85 + r() * 0.5, 1.15); bush.castShadow = true;
+        for (let k = 0; k < 4; k++) { const leaf = add(new T.ConeGeometry(0.045, 0.42 + r() * 0.25, 5), g2, venue, 'Hoja'); leaf.position.set(c[0] + (r() - .5) * 0.16, top + 0.3, c[1] + (r() - .5) * 0.3); leaf.rotation.set((r() - .5) * 0.9, r() * 3, (r() - .5) * 0.9); } } } }
   // mural de cerezos (junto a la escalera) — llega hasta el plafón del mezanine
   { const mm = std(0xffffff, { map: photos.cerezos, roughness: 0.9 }); wall(eB, eC, Y.tile, Y.mezzCeil, mm, { fit: true, off: -0.02, flipU: true, name: 'Mural de cerezos' }); }
   // escalera al mezanine: sube hacia el norte pegada al muro
@@ -468,8 +483,8 @@ function build(c) {
     // cornisa: tronco barnizado corrido
     const L = dist(mzA, mzB), log = add(new T.CylinderGeometry(0.46, 0.46, L + 0.3, 28, 1, false), std(0xffffff, { map: rep(photos.madera, 6, 1), roughness: 0.28, emissive: 0x9a5a1c, emissiveIntensity: 0.32 }), upper, 'Cornisa de tronco');
     const c0 = lerp(mzA, mzB, .5); log.position.set(c0[0] - 0.18, Y.nookCeil + 0.18, c0[1]); log.rotation.set(Math.PI / 2, 0, 0); log.rotation.order = 'YXZ'; log.rotation.y = Math.atan2(mzB[0] - mzA[0], mzB[1] - mzA[1]);
-    // mural de cascadas al fondo del mezanine
-    wall(eC, eD, Y.mezz, Y.mezzCeil, std(0xffffff, { map: rep(photos.cascada, 3, 1), roughness: 0.9 }), { fit: true, off: -0.02, name: 'Mural de cascadas' }); }
+    // muro del fondo del mezanine: liso, turquesa (así se ve en el video; antes llevaba un recorte equivocado)
+    wall(eC, eD, Y.mezz, Y.mezzCeil, std(0x27a6b4, { roughness: 0.92 }), { off: -0.02, name: 'Muro turquesa del mezanine' }); }
   // nicho de espejos bajo el mezanine
   { const back0 = [eastX(STAIR_Z1) - 0.12, STAIR_Z1], back1 = [P.ne[0] - 0.1, P.ne[1] + 0.05], L = dist(back0, back1), nB = Math.round(L / 1.7);
     wall(back0, back1, Y.tile, Y.nookCeil, mt.dark, { name: 'Fondo del nicho' });
@@ -522,17 +537,20 @@ function build(c) {
   function mirrorColumn(x, z, tvDir = 1) {
     const top = ceilY(x); box(0.3, top - Y.tile, 0.3, x, (top + Y.tile) / 2, z, mt.mirror, venue, 'Columna de espejo');
     box(0.37, 0.95, 0.37, x, Y.tile + 0.475, z, mt.woodTrim, venue, 'Base de madera'); box(0.37, 0.5, 0.37, x, top - 0.25, z, mt.woodTrim);
-    for (const sgn of [-1, 1]) { const tv = box(1.2, 0.7, 0.06, x, 2.95, z + sgn * 0.22, mt.screen, venue, 'Pantalla'); tv.rotation.x = sgn * 0.14; }
+    // una pantalla por columna: cuelga alta y mira hacia las mesas de la loseta (oriente), inclinada hacia abajo
+    const ty = top - 0.72; box(0.16, 0.08, 0.08, x + 0.2, ty + 0.08, z, mt.black, venue, 'Soporte de pantalla');
+    const tv = box(0.06, 0.74, 1.28, x + 0.3, ty, z, mt.screen, venue, 'Pantalla'); tv.rotation.z = -0.2;
+    const marco = box(0.05, 0.8, 1.34, x + 0.285, ty + 0.003, z, mt.black, venue, 'Marco de pantalla'); marco.rotation.z = -0.2;
   }
   for (const z of COLS_Z) mirrorColumn(TILE_X - 0.16, z);
   const whiteCol = (x, z, top = Y.platCeil, base = Y.plat) => box(0.22, top - base, 0.22, x, (top + base) / 2, z, mt.white, venue, 'Columna blanca');
   for (const z of [19.2, 23.1, 27.0]) whiteCol(PLAT2_X - 0.15, z);
-  for (const d of [0.15, 4.0, 8.1]) { const p = shift(along(P.stB, P.p1S, d), normal(P.stB, P.p1S), inPoly(POLY.plat1, ...shift(lerp(P.stB, P.p1S, .5), normal(P.stB, P.p1S), 0.3)) ? 0.15 : -0.15); whiteCol(p[0], p[1]); }
+  for (const d of [4.0, 8.1]) { const p = shift(along(P.stB, P.p1S, d), normal(P.stB, P.p1S), inPoly(POLY.plat1, ...shift(lerp(P.stB, P.p1S, .5), normal(P.stB, P.p1S), 0.3)) ? 0.15 : -0.15); whiteCol(p[0], p[1]); }
   whiteCol(24.28, 9.47, ceilY(24.28), Y.tile); for (const sgn of [-1, 1]) { const tv = box(1.15, 0.68, 0.06, 24.28, 3.0, 9.47 + sgn * 0.2, mt.screen, venue, 'Pantalla'); tv.rotation.x = sgn * 0.14; }
-  whiteCol(P.stA[0] - 0.1, P.stA[1] - 0.1);
+  whiteCol(P.stA[0] - 0.1, P.stA[1] - 0.1); whiteCol(ST0[0] - 0.12, ST0[1] - 0.08);
   // bocinas colgadas y barra de luces del escenario
-  for (const p of [[PLAT2_X - 0.15, 19.0], P.stB]) { box(0.42, 1.25, 0.42, p[0] - 0.12, 2.25, p[1] - 0.3, mt.black, venue, 'Bocina'); }
-  { const a = [P.stA[0], P.stA[1]], b = [P.stB[0], P.stB[1]]; slab(a, b, 3.2, 3.28, 0.08, mt.black, { name: 'Barra de luces' });
+  for (const p of [[PLAT2_X - 0.15, 19.0], ST0]) { box(0.42, 1.25, 0.42, p[0] - 0.12, 2.25, p[1] - 0.3, mt.black, venue, 'Bocina'); }
+  { const a = [P.stA[0], P.stA[1]], b = [ST0[0], ST0[1]]; slab(a, b, 3.2, 3.28, 0.08, mt.black, { name: 'Barra de luces' });
     for (const t of [.15, .38, .62, .85]) { const p = lerp(a, b, t), m = add(new T.CylinderGeometry(0.1, 0.12, 0.24, 12), mt.black, venue, 'Luz robótica'); m.position.set(p[0], 3.05, p[1]); } }
   // cortinas vino del escenario: recogidas en los postes o extendidas cerrando el frente
   function drape(a, b, y0, y1, wave = 0.07, freq = 5) {
@@ -541,9 +559,13 @@ function build(c) {
     for (let i = 0; i < seg; i++) idx.push(i, i + 1, seg + 2 + i, i, seg + 2 + i, seg + 1 + i);
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return add(g, mt.wine, venue, 'Cortina del escenario');
   }
-  { const a = shift(P.stA, normal(P.stA, P.stB), 0), b = P.stB, back = [WEST_X + 0.5, 17.15];
-    if (opt.cortinas === 'extendidas') { drape(a, b, Y.plat + 0.02, 3.2); drape(back, a, Y.plat + 0.02, 3.2); }
-    else { for (const [p, q] of [[a, lerp(a, b, .07)], [lerp(a, b, .93), b], [lerp(a, b, .47), lerp(a, b, .53)]]) drape(p, q, Y.plat + 0.02, 3.2, 0.09, 9); drape(back, lerp(back, a, .12), Y.plat + 0.02, 3.2, 0.09, 9); }
+  { const a = P.stA, b = ST0, dir = [(b[0] - a[0]) / ST_LEN, (b[1] - a[1]) / ST_LEN], n0 = normal(a, b), nIn = inPoly(POLY.stage, ...shift(lerp(a, b, .5), n0, 0.4)) ? n0 : [-n0[0], -n0[1]];
+    const on = (p, d) => shift(shift(p, dir, d), nIn, 0.1), y0 = Y.plat + 0.02;
+    if (opt.cortinas === 'extendidas') { drape(on(a, 0.15), on(b, -0.15), y0, 3.2); drape(on(b, 0.2), shift(P.stB, nIn, 0.1), y0, 3.2); }
+    else { // recogidas: un paño junto a cada poste de la boca, el grande del costado sur y el de la columna de la bocina
+      drape(on(a, 0.22), on(a, 0.6), y0, 3.2, 0.09, 9); drape(on(b, -0.6), on(b, -0.22), y0, 3.2, 0.09, 9);
+      drape(on(b, 0.22), on(b, 0.82), y0, 3.2, 0.11, 9);
+      drape([PLAT2_X - 0.14, a[1] + 0.22], [PLAT2_X - 0.14, a[1] + 0.58], y0, 3.2, 0.09, 9); drape([PLAT2_X - 0.15, 18.5], [PLAT2_X - 0.15, 18.86], y0, 3.2, 0.09, 9); }
     slab(a, b, 3.2, 3.24, 0.05, mt.steel); }
 
   /* ── 7. Plafones (grupo de techo) ── */
