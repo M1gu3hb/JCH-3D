@@ -162,7 +162,7 @@ document.addEventListener('jch:locked',()=>message('Este objeto está fijado. Qu
 
 /* ───────── Refresco agrupado ───────── */
 let refreshFrame=0;function scheduleRefresh(){if(!refreshFrame)refreshFrame=requestAnimationFrame(()=>{refreshFrame=0;refreshTab()})}
-function refreshTab(){syncDecorToggle();if(currentTab==='montaje')renderDecor();if(currentTab==='objetos'){renderPlaced();syncPropEditor()}}
+function refreshTab(){syncDecorToggle();renderVenueOptions();if(currentTab==='montaje')renderDecor();if(currentTab==='objetos'){renderPlaced();syncPropEditor()}}
 renderCatalog();syncVenue();writeMeta();updateSummary();syncDecorToggle();
 if(engine.state.venue!=='encanto'&&!localStorage.getItem(engine.layoutKey(engine.state.venue)))openVenue(engine.state.venue).catch(()=>{});
 window.JCHStudio={presentation,history:()=>({count:history.length,cursor}),meta:()=>structuredClone(meta),message,setTab,get tab(){return currentTab},setMeta:value=>{meta={title:typeof value.title==='string'?value.title.slice(0,100):DEFAULT_TITLE,date:typeof value.date==='string'?value.date:'',settings:JCHShare.settings(value.settings)};writeMeta()}};
