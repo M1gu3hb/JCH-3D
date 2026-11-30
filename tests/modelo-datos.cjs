@@ -34,6 +34,24 @@ const tests=[],check=(label,v)=>{assert(v,label);tests.push(label)};
  check('Los saltos de altura al caminar no pasan del borde real de plataforma (≤ 0.6 m)',hall.worst<=.6+1e-6);
  check('El mezanine es alcanzable caminando por la escalera',hall.maxY>=hall.mezz-.35);
  check('El recorrido, las vistas y el punto de partida quedan dentro del salón',hall.tourOut===0&&hall.tourN>5&&hall.viewOut.length===0&&hall.startOk);
+ // ───── Recorrido: se ajusta a lo colocado (huellas, 1.3 m de objetos altos, vista despejada) ─────
+ const tourRes=await ev(async()=>{const E=JCHEspejos,j=await (await fetch('/assets/models/espejos-propuesta.json')).json(),empty={...JCHModel.defaultLayout('espejos'),venue:'espejos'};
+  const dense=JSON.parse(JSON.stringify(j));dense.props.push({type:'photobooth-tv',x:23.9,z:6.6,angle:0},{type:'biombo-celosia',x:20.5,z:11,angle:30},{type:'biombo-celosia',x:17.5,z:12.8,angle:90});
+  const rot=(l,x,z,g)=>{const a=(g||0)*Math.PI/180;return l.map(q=>[x+Math.cos(a)*q.x+Math.sin(a)*q.z,z-Math.sin(a)*q.x+Math.cos(a)*q.z])};
+  const obsOf=s=>[...(s.tables||[]).filter(t=>!t.piso).map(t=>({poly:rot(JCHModel.tableHull(JCHModel.normalizeTable(t)),t.x,t.z,t.angle),h:.8})),...(s.props||[]).filter(o=>!o.piso&&JCHProps.byId(o.type)&&!JCHProps.footprint(o).flat).map(o=>{const f=JCHProps.footprint(o);return {poly:rot([{x:-f.w/2,z:-f.d/2},{x:f.w/2,z:-f.d/2},{x:f.w/2,z:f.d/2},{x:-f.w/2,z:f.d/2}],o.x,o.z,o.angle),h:f.h}})];
+  const inP=(p,x,z)=>{let c=false;for(let i=0,k=p.length-1;i<p.length;k=i++)if((p[i][1]>z)!==(p[k][1]>z)&&x<(p[k][0]-p[i][0])*(z-p[i][1])/(p[k][1]-p[i][1])+p[i][0])c=!c;return c};
+  const ed=(p,x,z)=>{let m=1e9;for(let i=0,k=p.length-1;i<p.length;k=i++){const a=p[k],b=p[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));m=Math.min(m,Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t))}return m};
+  const res={};
+  for(const [name,s0] of [['propuesta',j],['vacío',empty],['denso',dense]]){const s={...s0,venue:'espejos'},w=JCHVenues.walk(s),tr=JCHVenues.tour(s),obs=obsOf(s),r={n:tr.length,out:0,blocked:0,inFoot:0,near:0,view:0,minD:99};
+   const hh=(p)=>{const ch=p[1]-JCHVenues.surface(s,p[0],p[2],0);return ch};
+   const pts=[];tr.forEach((t,i)=>{pts.push([t.position,t,true]);const n=tr[i+1];if(n){const L=Math.hypot(n.position[0]-t.position[0],n.position[2]-t.position[2]),N=Math.max(1,Math.ceil(L/.25));for(let k=1;k<N;k++){const f=k/N;pts.push([t.position.map((v,q)=>v+(n.position[q]-v)*f),t,false])}}});
+   for(const [p,t,stop] of pts){const ch=Math.min(hh(p),2.3);if(!E.inside(s,...p))r.out++;if(w.blocked(p[0],p[2],JCHVenues.surface(s,p[0],p[2],0),.3)){r.blocked++;(r.pts=r.pts||[]).push('b'+p.map(v=>+v.toFixed(2)).join(','))}
+    for(const o of obs){if(inP(o.poly,p[0],p[2])){r.inFoot++;(r.pts=r.pts||[]).push(p.map(v=>+v.toFixed(2)).join(','))}const d=ed(o.poly,p[0],p[2]);if(o.h>=ch-.35){r.minD=Math.min(r.minD,d);if(d<1.29){r.near++;(r.pts=r.pts||[]).push(p.map(v=>+v.toFixed(2)).join(',')+(stop?'*':''))}}}
+    if(stop){const lk=t.look,dx=lk[0]-p[0],dz=lk[2]-p[2],len=Math.hypot(dx,dz);for(const o of obs)if(o.h>=hh(p)-.35&&!inP(o.poly,lk[0],lk[2])&&ed(o.poly,lk[0],lk[2])>=.3)for(let d=0;d<=Math.min(2.5,len);d+=.1)if(inP(o.poly,p[0]+dx/len*d,p[2]+dz/len*d)){r.view++;(r.pts=r.pts||[]).push('v'+t.label+p.map(v=>+v.toFixed(2)).join(','));break}}}
+   res[name]=r}
+  return res});
+ for(const [k,r] of Object.entries(tourRes))check('Recorrido ('+k+'): paradas y tramos dentro del salón, sin muros ni huellas, a ≥ 1.3 m de objetos altos y con vista despejada '+JSON.stringify(r),r.n>5&&r.out===0&&r.blocked===0&&r.inFoot===0&&r.near===0&&r.view===0);
+ check('Con la cabina de fotos y dos biombos en el camino el recorrido inserta puntos intermedios',tourRes['denso'].n>tourRes['vacío'].n);
  const opts=await ev(()=>{const E=JCHEspejos,res=[];for(const o of [undefined,null,5,'x',[],{cortinaDer:'zzz',cortinas:7,mezanine:{},visillos:null,__proto__:{a:1},raro:1},{cortinaIzq:'extendidas'}]){try{const n=E.normalizeOptions(o);const def=E.optionDefs();res.push(def.every(d=>n[d.key]!==undefined&&(d.type!=='select'||d.values.some(v=>v[0]===n[d.key]))))}catch(e){res.push('lanzó '+e.message)}}return res});
  check('Opciones desconocidas o mal escritas se normalizan sin romper',opts.every(v=>v===true));
 
