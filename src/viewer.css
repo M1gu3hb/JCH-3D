@@ -120,3 +120,4 @@
 @media(max-width:430px){.quick #roofQuick span{display:none}.quick #roofQuick{width:44px;padding:9px}}
 @media(max-height:480px) and (orientation:landscape){.place{min-height:34px;padding:5px 11px 5px 9px}.places{padding-top:0;padding-bottom:0}.inside-venue .dock-wrap{gap:4px}.look-panel{top:54px;bottom:auto;max-height:calc(100dvh - 64px)}.looks{grid-template-columns:repeat(6,1fr)}.look{min-height:64px}.coach{top:50%}}
 @media(prefers-reduced-motion:reduce){.coach{transition:none}}
+@media(min-width:1000px){.places{gap:5px}.place{padding:7px 11px 7px 9px;font-size:12px;gap:6px}.place svg{width:16px;height:16px}}
