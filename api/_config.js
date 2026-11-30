@@ -4,7 +4,8 @@
 // process.env.JCH_RPC_URL permite apuntar a otro endpoint (p. ej. el mock local de scripts/dev.mjs).
 const RPC_URL = 'https://vuzyhbiwnnngeohysxcw.supabase.co/rest/v1/rpc/jch3d_rpc';
 const PUBLIC_KEY = 'sb_publishable_26WQI_ceor1wl2Nk43BR1A_NH1zJYDK';
-const RESERVED = ['presentacion', 'assets', 'api', 'sw.js', 'index', 'editor', 'favicon.ico', 'robots.txt'];
+// Misma lista que c_reservados del SQL, src/share.js y vercel.json (si cambia una, cambian las cuatro).
+const RESERVED = ['presentacion', 'assets', 'api', 'sw', 'index', 'editor', 'favicon', 'robots', 'admin', 'login', 'static', 'public', 'media', 'img', 'js', 'css', 'sitemap'];
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
 
 function endpoint() {

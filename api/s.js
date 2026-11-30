@@ -7,7 +7,7 @@ const { viewerPage, notFoundPage } = require('./_page');
 function slugFrom(req) {
   const url = requestURL(req);
   let slug = (req.query && typeof req.query.slug === 'string' && req.query.slug) || url.searchParams.get('slug') || '';
-  if (!slug && url.pathname !== '/api/s') slug = decodeURIComponent(url.pathname.replace(/^\/+|\/+$/g, ''));
+  if (!slug && url.pathname !== '/api/s') { try { slug = decodeURIComponent(url.pathname.replace(/^\/+|\/+$/g, '')); } catch { slug = ''; } }
   return slug.toLowerCase();
 }
 

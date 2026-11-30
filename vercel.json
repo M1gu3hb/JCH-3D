@@ -7,7 +7,7 @@
     "api/og.js": {"maxDuration": 10}
   },
   "rewrites": [
-    {"source": "/:slug((?!presentacion$|assets$|api$|index$|editor$)[a-z0-9][a-z0-9-]{1,59})", "destination": "/api/s?slug=:slug"}
+    {"source": "/:slug((?!presentacion$|assets$|api$|sw$|index$|editor$|favicon$|robots$|admin$|login$|static$|public$|media$|img$|js$|css$|sitemap$)[a-z0-9][a-z0-9-]{1,59})", "destination": "/api/s?slug=:slug"}
   ],
   "headers": [
     {"source": "/(.*)", "headers": [{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"Referrer-Policy","value":"no-referrer"}]},
