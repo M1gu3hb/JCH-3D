@@ -21,59 +21,65 @@ function injectConfig(html) {
   return html.replace('<head>', () => '<head><script>window.JCH_RPC_URL=' + JSON.stringify(clientRPC) + ';</script>');
 }
 
-// ---------- Mock RPC (mismas operaciones y códigos de error que el backend real) ----------
-const mock = { clave: null, links: new Map(), fails: 0, lockedUntil: 0, lastTime: 0 };
+// ---------- Mock RPC (mismas operaciones, orden de validaciones y códigos de error que public.jch3d_rpc del SQL) ----------
+const mock = { clave: null, links: new Map(), fails: [], lastTime: 0 };
 const now = () => { const t = Math.max(Date.now(), mock.lastTime + 1000); mock.lastTime = t; return new Date(t).toISOString(); };
 const fail = (error, mensaje) => ({ ok: false, error, mensaje });
-const MESSAGES = { clave_requerida: 'Escribe la clave de administrador.', clave_incorrecta: 'La clave no es correcta.', slug_invalido: 'El nombre del enlace no es válido.', slug_ocupado: 'Ya existe un enlace con ese nombre.', no_encontrado: 'No encontramos ese enlace.', muy_grande: 'El montaje o la imagen son demasiado grandes.', clave_debil: 'La clave debe tener al menos 6 caracteres.' };
+const MESSAGES = { clave_requerida: 'Escribe tu clave de administrador.', clave_incorrecta: 'La clave no es correcta.', slug_invalido: 'Usa de 2 a 60 letras minúsculas, números o guiones (sin espacios ni acentos).', slug_ocupado: 'Ya existe un enlace con ese nombre.', no_encontrado: 'Este enlace no existe o fue eliminado.', muy_grande: 'El montaje o la imagen superan el tamaño permitido.', clave_debil: 'La clave debe tener entre 6 y 72 caracteres.', presentacion_invalida: 'El montaje no tiene un formato válido.', op_invalida: 'Operación no válida.' };
 const err = code => fail(code, MESSAGES[code]);
-function auth(clave) {
-  if (!clave) return err('clave_requerida');
-  if (Date.now() < mock.lockedUntil) return fail('bloqueado', 'Demasiados intentos. Espera ' + Math.ceil((mock.lockedUntil - Date.now()) / 60000) + ' minuto(s) e inténtalo de nuevo.');
-  if (clave !== mock.clave) { if (++mock.fails >= 5) { mock.lockedUntil = Date.now() + 5 * 60000; mock.fails = 0; } return err('clave_incorrecta'); }
-  mock.fails = 0; return null;
+const str = v => (typeof v === 'string' ? v : '');
+// El SQL normaliza el nombre con lower(btrim(...)) en todas las operaciones.
+const norm = v => str(v).trim().toLowerCase();
+// Freno de fuerza bruta como el SQL: 8 fallos / 15 min por origen (aquí todos comparten uno) y 80 / hora en total.
+function blocked() {
+  const t = Date.now(); mock.fails = mock.fails.filter(f => t - f < 3600000);
+  if (mock.fails.filter(f => t - f < 900000).length >= 8) return fail('bloqueado', 'Demasiados intentos con clave incorrecta. Espera 15 minutos e inténtalo de nuevo.');
+  if (mock.fails.length >= 80) return fail('bloqueado', 'Demasiados intentos fallidos. Espera una hora e inténtalo de nuevo.');
+  return null;
 }
 function rpcMock(op, a = {}) {
-  const slugOK = s => validSlug(s);
-  switch (op) {
-    case 'estado': return { ok: true, clave_configurada: !!mock.clave };
-    case 'guardar': {
-      if (!slugOK(a.slug)) return err('slug_invalido');
-      if (!mock.clave) { if (!a.clave) return err('clave_requerida'); if (String(a.clave).length < 6) return err('clave_debil'); mock.clave = String(a.clave); }
-      else { const e = auth(a.clave); if (e) return e; }
-      if (!a.presentacion || typeof a.presentacion !== 'object') return fail('muy_grande', 'Falta la presentación.');
-      if (JSON.stringify(a.presentacion).length > 400000) return err('muy_grande');
-      if (a.imagen && String(a.imagen).length > Math.ceil(400 * 1024 * 4 / 3)) return fail('muy_grande', 'La imagen supera 400 KB.');
-      const prev = mock.links.get(a.slug);
-      if (prev && !a.sobrescribir) return err('slug_ocupado');
-      const actualizado_en = now();
-      mock.links.set(a.slug, { slug: a.slug, titulo: String(a.titulo || '').slice(0, 100), fecha: a.fecha || '', venue: a.venue || '', presentacion: a.presentacion, imagen: a.imagen || null, actualizado_en, vistas: prev ? prev.vistas : 0 });
-      return { ok: true, slug: a.slug, creado: !prev, actualizado_en };
-    }
-    case 'obtener': {
-      const r = mock.links.get(a.slug); if (!r) return err('no_encontrado'); r.vistas++;
-      return { ok: true, slug: r.slug, titulo: r.titulo, fecha: r.fecha, venue: r.venue, presentacion: r.presentacion, tiene_imagen: !!r.imagen, actualizado_en: r.actualizado_en };
-    }
-    case 'imagen': {
-      const r = mock.links.get(a.slug); if (!r || !r.imagen) return err('no_encontrado');
-      return { ok: true, imagen: r.imagen, actualizado_en: r.actualizado_en };
-    }
-    case 'listar': {
-      const e = auth(a.clave); if (e) return e;
-      return { ok: true, enlaces: [...mock.links.values()].sort((x, y) => y.actualizado_en.localeCompare(x.actualizado_en)).map(({ slug, titulo, fecha, venue, actualizado_en, vistas }) => ({ slug, titulo, fecha, venue, actualizado_en, vistas })) };
-    }
-    case 'borrar': {
-      const e = auth(a.clave); if (e) return e;
-      if (!mock.links.delete(a.slug)) return err('no_encontrado');
-      return { ok: true };
-    }
-    case 'cambiar_clave': {
-      const e = auth(a.clave); if (e) return e;
-      if (typeof a.nueva !== 'string' || a.nueva.length < 6) return err('clave_debil');
-      mock.clave = a.nueva; return { ok: true };
-    }
-    default: return fail('operacion_invalida', 'Operación no válida.');
+  if (!a || typeof a !== 'object' || Array.isArray(a)) a = {};
+  const slug = norm(a.slug), clave = str(a.clave);
+  if (op === 'estado') return { ok: true, clave_configurada: !!mock.clave };
+  if (op === 'obtener') {
+    const r = mock.links.get(slug); if (!r) return err('no_encontrado'); r.vistas++;
+    return { ok: true, slug: r.slug, titulo: r.titulo, fecha: r.fecha, venue: r.venue, presentacion: r.presentacion, tiene_imagen: !!r.imagen, actualizado_en: r.actualizado_en };
   }
+  if (op === 'imagen') {
+    const r = mock.links.get(slug); if (!r || !r.imagen) return err('no_encontrado');
+    return { ok: true, imagen: r.imagen, actualizado_en: r.actualizado_en };
+  }
+  if (!['guardar', 'listar', 'borrar', 'cambiar_clave'].includes(op)) return err('op_invalida');
+  if (op === 'guardar') { // como el SQL: el contenido se valida antes de tocar la clave
+    const img = a.imagen ? String(a.imagen) : null;
+    if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(slug) || !validSlug(slug)) return err('slug_invalido');
+    const p = a.presentacion;
+    if (!p || typeof p !== 'object' || Array.isArray(p) || String(p.version) !== '1' || !['encanto', 'espejos'].includes(p.venue) || !p.layout || typeof p.layout !== 'object' || Array.isArray(p.layout)) return err('presentacion_invalida');
+    if (JSON.stringify(p).length > 600000 || (img && img.length > 410000)) return err('muy_grande');
+    if (img && !/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(img)) return fail('imagen_invalida', 'La imagen de vista previa debe ser un JPEG válido.');
+  }
+  // Administrador: primero el freno, luego la clave (igual que el SQL).
+  const b = blocked(); if (b) return b;
+  if (!clave) return err('clave_requerida');
+  if (!mock.clave) {
+    if (op !== 'guardar') return fail('clave_requerida', 'Todavía no hay clave. Créala al compartir tu primer enlace.');
+    if (clave.length < 6 || clave.length > 72) return err('clave_debil');
+    mock.clave = clave; // como el SQL: la primera clave queda fijada aunque el resto del guardado falle
+  }
+  if (clave.length > 72 || clave !== mock.clave) { mock.fails.push(Date.now()); return err('clave_incorrecta'); }
+  if (op === 'guardar') {
+    const p = a.presentacion, img = a.imagen ? String(a.imagen) : null;
+    const prev = mock.links.get(slug);
+    if (prev && a.sobrescribir !== true) return err('slug_ocupado');
+    const actualizado_en = now();
+    mock.links.set(slug, { slug, titulo: str(a.titulo !== undefined && a.titulo !== null ? a.titulo : p.title).slice(0, 120), fecha: /^\d{4}-\d{2}-\d{2}$/.test(str(a.fecha)) ? a.fecha : '', venue: p.venue, presentacion: p, imagen: img || (prev && prev.imagen) || null, actualizado_en, vistas: prev ? prev.vistas : 0 });
+    return { ok: true, slug, creado: !prev, actualizado_en };
+  }
+  if (op === 'listar') return { ok: true, enlaces: [...mock.links.values()].sort((x, y) => y.actualizado_en.localeCompare(x.actualizado_en)).map(({ slug, titulo, fecha, venue, actualizado_en, vistas, imagen }) => ({ slug, titulo, fecha, venue, actualizado_en, vistas, tiene_imagen: !!imagen })) };
+  if (op === 'borrar') return mock.links.delete(slug) ? { ok: true } : err('no_encontrado');
+  const nueva = str(a.nueva);
+  if (nueva.length < 6 || nueva.length > 72) return fail('clave_debil', 'La clave nueva debe tener entre 6 y 72 caracteres.');
+  mock.clave = nueva; return { ok: true };
 }
 async function readBody(req, limit = 2_000_000) {
   const chunks = []; let size = 0;
@@ -101,7 +107,7 @@ async function runFunction(handler, req, res, query) {
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    const pathname = decodeURIComponent(url.pathname);
+    let pathname; try { pathname = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end(); return; }
     if (pathname === '/__mock/rpc') {
       if (req.method !== 'POST') { res.writeHead(405); res.end(); return; }
       let body; try { body = JSON.parse(await readBody(req)); } catch (e) { res.writeHead(e.status || 400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ code: 'PGRST', message: 'JSON inválido' })); return; }

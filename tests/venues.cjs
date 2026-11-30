@@ -16,8 +16,26 @@ const tests=[],check=(label,v)=>{assert(v,label);tests.push(label)};
  if(m.fixedFloor)check('Con pista fija no se puede seleccionar la pista',await p.evaluate(()=>{document.getElementById('selectFloor').click();return encanto.selected!=='floor'}));
  // Opciones del salón (p. ej. cortinas del escenario).
  const defs=await p.evaluate(()=>typeof JCHVenues.optionDefs==='function'?JCHVenues.optionDefs('espejos')||[]:[]);
+ // La interfaz marca la opción elegida (y sólo ella) tras tocarla; los paneles se refrescan en el siguiente cuadro.
+ for(const d of defs.filter(d=>d.type==='select'&&d.values?.length>1)){const other=d.values.find(v=>v[0]!==d.default),first=d.values.find(v=>v[0]===d.default)||d.values[0];
+  await p.evaluate(([k,v])=>encanto.setVenueOption(k,v),[d.key,d.default]);
+  await p.locator('#venueOptions .option-row',{hasText:d.label}).locator('button',{hasText:other[1]}).first().click();
+  const on=await p.waitForFunction(([label,t])=>{const g=[...document.querySelectorAll('#venueOptions [role=group]')].find(g=>g.getAttribute('aria-label')===label);const b=g&&[...g.querySelectorAll('button')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent);return b&&b.length===1&&b[0]===t},[d.label,other[1]],{timeout:3000}).then(()=>true,()=>false);
+  check('Tocar la segunda opción de «'+d.label+'» la deja marcada en la interfaz y desmarca la primera',on&&await p.evaluate(([k,v])=>encanto.state.venueOptions?.[k]===v,[d.key,other[0]]));
+  await p.evaluate(([k,v])=>encanto.setVenueOption(k,v),[d.key,d.default])}
+ // El marcado de las opciones sigue al dato tras deshacer/rehacer, cambiar de salón y volver, y abrir un evento guardado.
+ const sel0=defs.find(d=>d.type==='select'&&d.values?.length>1);
+ if(sel0){const o2=sel0.values.find(v=>v[0]!==sel0.default),marked=(k,t)=>p.waitForFunction(([label,t])=>{const g=[...document.querySelectorAll('#venueOptions [role=group]')].find(g=>g.getAttribute('aria-label')===label);const b=g&&[...g.querySelectorAll('button')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent);return b&&b.length===1&&b[0]===t},[sel0.label,t],{timeout:20000}).then(()=>true,()=>false),dv=sel0.values.find(v=>v[0]===sel0.default)[1];
+  await p.evaluate(([k,v])=>encanto.setVenueOption(k,v),[sel0.key,o2[0]]);check('Opción marcada tras elegirla por código',await marked(0,o2[1]));
+  await p.locator('#undo').click();check('Deshacer devuelve la marca de la opción',await marked(0,dv));
+  await p.locator('#redo').click();check('Rehacer vuelve a marcar la opción',await marked(0,o2[1]));
+  await p.locator('#tab-evento').click();await p.locator('#eventSave').click();await p.locator('#tab-salon').click();
+  await p.evaluate(([k,v])=>encanto.setVenueOption(k,v),[sel0.key,sel0.default]);check('Opción marcada tras cambiarla de nuevo',await marked(0,dv));
+  await p.locator('#venueSelect').selectOption('encanto');await p.waitForFunction(()=>encanto.state.venue==='encanto');await p.locator('#venueSelect').selectOption('espejos');await p.waitForFunction(()=>encanto.state.venue==='espejos');await p.locator('#tab-salon').click();check('Cambiar de salón y volver conserva la marca',await marked(0,dv));
+  await p.locator('#tab-evento').click();await p.locator('#eventsOpen').click();await p.locator('#eventsList button').filter({hasText:'Abrir'}).first().click();await p.locator('#tab-salon').click();check('Abrir un evento guardado marca sus opciones',await marked(0,o2[1])&&await p.evaluate(([k,v])=>encanto.state.venueOptions?.[k]===v,[sel0.key,o2[0]]));
+  await p.evaluate(([k,v])=>{encanto.setVenueOption(k,v);localStorage.removeItem('jch3d-events-v1')},[sel0.key,sel0.default])}
  if(defs.length){const d=defs.find(d=>d.type==='select'&&d.values?.length>1)||defs[0];check('Las opciones del salón se muestran como controles',await p.locator('#venueOptions .option-row,#venueOptions .switch-row').count()===defs.length);const before=await p.evaluate(()=>encanto.model.uuid);
-  if(d.type==='select'){const other=d.values.find(v=>v[0]!==d.default)[0];await p.locator('#venueOptions button',{hasText:d.values.find(v=>v[0]===other)[1]}).click();check('Cambiar una opción la guarda y reconstruye el salón',await p.evaluate(([k,v,b])=>encanto.state.venueOptions?.[k]===v&&encanto.model.uuid!==b,[d.key,other,before]))}
+  if(d.type==='select'){const other=d.values.find(v=>v[0]!==d.default)[0];await p.locator('#venueOptions .option-row',{hasText:d.label}).locator('button',{hasText:d.values.find(v=>v[0]===other)[1]}).first().click();check('Cambiar una opción la guarda y reconstruye el salón',await p.evaluate(([k,v,b])=>encanto.state.venueOptions?.[k]===v&&encanto.model.uuid!==b,[d.key,other,before]))}
   else{await p.locator('#venueOptions input[role=switch]').first().click();check('Cambiar una opción la guarda y reconstruye el salón',await p.evaluate(([k,b])=>typeof encanto.state.venueOptions?.[k]==='boolean'&&encanto.model.uuid!==b,[d.key,before]))}}
  else check('Salón sin opciones configurables: no se muestran controles vacíos',await p.locator('#venueOptions *').count()===0);
  await p.evaluate(()=>encanto.restore({...JCHModel.defaultLayout('espejos'),tables:[],props:[]}));

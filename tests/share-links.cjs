@@ -213,7 +213,8 @@ async function startServer(port){
   // La captura se toma con la vista en reposo: con WebGL por software, el giro continuo de Espejos no deja cuadros libres.
   await poiPage.waitForTimeout(900);await poiPage.evaluate(()=>{const a=document.getElementById('auto');if(a.checked)a.click()});await poiPage.waitForFunction(()=>!__viewerStats.spinning&&!__viewerStats.animating,null,{timeout:60000});
   await poiPage.screenshot({path:path.join(OUT,'visor-espejos-pista-1280.png'),timeout:120000});
-  await poiPage.locator('#tour').click();await poiPage.waitForFunction(()=>__viewerStats.poi==='p-entrada',null,{timeout:90000});
+  // Con recorrido interior (JCHVenues.tour) la primera parada se muestra en la barra; sin él, el recorrido visita los puntos de interés.
+  await poiPage.locator('#tour').click();await poiPage.waitForFunction(()=>__viewerStats.poi==='p-entrada'||(__viewerStats.tour&&!!__viewerStats.tourLabel&&!document.getElementById('poiBar').hidden),null,{timeout:90000});
   check('El recorrido pasa por los puntos de interés',true);
   await poiPage.locator('#tour').click();
   check('Sin errores de JavaScript en las páginas',errors.length===0||(console.log(errors),false));
