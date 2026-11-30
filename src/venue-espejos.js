@@ -49,7 +49,7 @@ const P = {
   R: [22.27, 6.5],
 };
 const POLY = {
-  hall: [P.w1, P.w2, P.s1, P.s2, P.ne, P.stoneEnd, P.redBack, P.barWallS, P.barWallN, P.tunnelW, P.barWinN],
+  hall: [P.w1, P.w2, P.s1, P.s2, [eastX(STAIR_Z1), STAIR_Z1], P.ne, P.stoneEnd, P.redBack, P.barWallS, P.barWallN, P.tunnelW, P.barWinN],
   stage: [[WEST_X, 17.2], [PLAT2_X, 17.2], P.stA, P.stB, P.stC, P.w2],
   plat1: [P.stB, P.p1S, P.s1, P.stC],
   plat2: [[WEST_X, 17.2], [PLAT2_X, 17.2], [PLAT2_X, 28.0], P.w1],
@@ -71,6 +71,29 @@ const ST0 = (() => { const L = Math.hypot(P.stB[0] - P.stA[0], P.stB[1] - P.stA[
 const COLS_Z = [13.4, 17.6, 21.9, 26.0, 30.2];           // columnas de espejo en el borde de loseta
 const NOOK_COLS_Z = [18.4, 21.3, 24.2, 27.1, 30.0];
 const nookColX = z => parapetX(z) + 0.18;  // columnas del frente del nicho
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const along = (a, b, d) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return lerp(a, b, d / L); };
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const normal = (a, b) => { const L = dist(a, b); return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; };
+const shift = (p, n, d) => [p[0] + n[0] * d, p[1] + n[1] * d];
+const inward = (a, b, poly, d = 0.3) => { const n = normal(a, b); return inPoly(poly, ...shift(lerp(a, b, .5), n, d)) ? n : [-n[0], -n[1]]; };
+const STAGE_IN = inward(P.stA, ST0, POLY.stage, 0.4), P1_IN = inward(P.stB, P.p1S, POLY.plat1);
+// columnas blancas: frente de la plataforma norte (la de 19.7 cierra el hueco de la mesa principal) y frente de la plataforma 1
+const PLAT2_COLS_Z = [19.7, 23.1, 27.0], PLAT2_COL_X = PLAT2_X - 0.15;
+const PLAT1_COLS = [4.0, 8.1].map(d => shift(along(P.stB, P.p1S, d), P1_IN, 0.15));
+const STAGE_COLS = [[P.stA[0] - 0.1, P.stA[1] - 0.1], [ST0[0] - 0.12, ST0[1] - 0.08]];
+/* Riel de cortinas vino al frente de las plataformas: tres tramos (opciones cortinaIzq, cortinas, cortinaDer).
+ * Cada tramo es una polilínea entre dos columnas; recogido = un paño fruncido junto a cada columna, extendido = cerrado. */
+const CURTAINS = (() => {
+  const meet = (p, u, q, v) => { const c = u[0] * v[1] - u[1] * v[0], t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / c; return [p[0] + u[0] * t, p[1] + u[1] * t]; };
+  const a = shift(P.stA, STAGE_IN, 0.1), b = shift(ST0, STAGE_IN, 0.1), c4 = shift(along(P.stB, P.p1S, 4.0), P1_IN, 0.1);
+  const corner = meet(b, [P.stB[0] - P.stA[0], P.stB[1] - P.stA[1]], c4, [P.p1S[0] - P.stB[0], P.p1S[1] - P.stB[1]]), xr = PLAT2_X - 0.35;
+  return [
+    { key: 'cortinaIzq', pts: [b, corner, c4], gap: 0.2, w: 0.55 },
+    { key: 'cortinas', pts: [a, b], gap: 0.2, w: 0.4 },
+    { key: 'cortinaDer', pts: [[xr, STAGE_COLS[0][1]], [xr, PLAT2_COLS_Z[0]]], gap: 0.15, w: 0.34 },
+  ];
+})();
 
 function inPoly(pts, x, z) {
   let inside = false;
@@ -120,8 +143,9 @@ function obstacles() {
   const box = (x, z, r, label) => out.push({ x1: x - r, z1: z - r, x2: x + r, z2: z + r, label });
   for (const z of COLS_Z) box(TILE_X - 0.16, z, 0.2, 'columna');
   for (const z of NOOK_COLS_Z) box(nookColX(z), z, 0.2, 'columna del nicho');
-  for (const z of [19.2, 23.1, 27.0]) box(PLAT2_X - 0.15, z, 0.16, 'columna');
-  box(24.28, 9.47, 0.16, 'columna'); box(P.stA[0] - 0.1, P.stA[1] - 0.1, 0.16, 'columna del escenario'); box(ST0[0] - 0.12, ST0[1] - 0.08, 0.16, 'columna del escenario');
+  for (const z of PLAT2_COLS_Z) box(PLAT2_COL_X, z, 0.16, 'columna');
+  for (const p of PLAT1_COLS) box(p[0], p[1], 0.16, 'columna');
+  box(24.28, 9.47, 0.16, 'columna'); for (const p of STAGE_COLS) box(p[0], p[1], 0.16, 'columna del escenario');
   for (let z = STAIR_Z0 - 0.2; z < STAIR_Z1; z += 0.5) out.push({ x1: eastX(z) - 1.5, z1: z, x2: eastX(z), z2: z + 0.5, label: 'escalera al mezanine' });
   // nicho: muro de espejos del fondo
   for (let z = STAIR_Z1; z < 30.7; z += 0.5) out.push({ x1: eastX(z) - 0.42, z1: z, x2: eastX(z), z2: z + 0.5, label: 'muro de espejos' });
@@ -131,7 +155,9 @@ function obstacles() {
 }
 
 const optionDefs = () => [
-  { key: 'cortinas', label: 'Cortinas del escenario', type: 'select', values: [['recogidas', 'Recogidas'], ['extendidas', 'Extendidas']], default: 'recogidas', help: 'Las cortinas vino del escenario, recogidas a los lados o cerrando el frente.' },
+  { key: 'cortinaIzq', label: 'Cortinas a la izquierda del escenario', type: 'select', values: [['recogidas', 'Recogidas'], ['extendidas', 'Extendidas']], default: 'recogidas', help: 'Tramo de la plataforma de la entrada, de la columna del escenario a la primera columna blanca.' },
+  { key: 'cortinas', label: 'Cortinas del escenario', type: 'select', values: [['recogidas', 'Recogidas'], ['extendidas', 'Extendidas']], default: 'recogidas', help: 'Las cortinas vino de la boca del escenario, recogidas a los lados o cerrando el frente.' },
+  { key: 'cortinaDer', label: 'Cortinas de la mesa principal', type: 'select', values: [['recogidas', 'Recogidas'], ['extendidas', 'Extendidas']], default: 'recogidas', help: 'Tramo del hueco de la mesa principal, junto al escenario.' },
   { key: 'visillos', label: 'Cortinas blancas de ventanales', type: 'select', values: [['amarradas', 'Amarradas'], ['sueltas', 'Sueltas'], ['sin', 'Sin cortinas']], default: 'amarradas' },
   { key: 'mezanine', label: 'Mezanine', type: 'select', values: [['normal', 'Normal'], ['transparente', 'Transparente (ver el nicho)']], default: 'normal', help: 'Vuélvelo transparente para acomodar los juegos del nicho desde la vista de planta.' },
 ];
@@ -149,7 +175,7 @@ function views(state) {
     v('entrada', 'Entrada', [26.2, 2.1, 3.0], [19, 1.0, 16], 'door'),
     v('pista', 'Pista de baile', [17.5, 2.3, 15.6], [10.8, 0.9, 14.6], 'dance'),
     v('escenario', 'Escenario y DJ', [16.2, 2.0, 16.8], [9.6, 1.3, 12.6], 'music'),
-    v('principal', 'Mesa principal', [15.4, 2.0, 24.6], [8.9, 1.3, 24.6], 'star'),
+    v('principal', 'Mesa principal', [15.8, 2.4, 17.6], [9.75, 1.6, 17.4], 'star'),
     v('dulces', 'Mesa de dulces y pastel', [21.2, 2.0, 11.0], [17.6, 0.9, 7.6], 'cake'),
     v('fotos', 'Cabina de fotos', [20.8, 2.2, 8.2], [18.6, 1.6, 4.4], 'camera'),
     v('juegos', 'Juegos', [21.6, 2.7, 22.2], [25.3, 0.6, 23.0], 'game'),
@@ -170,16 +196,115 @@ function views(state) {
   return list;
 }
 
+/* ───────────────────────── caminar y recorrido (visor) ─────────────────────────
+ * Contrato con el visor: walk(layout) → { eye, start, height(x,z,y), blocked(x,z,y,r) }, tour(layout) → paradas,
+ * inside(layout,x,y,z) → si el punto está dentro del volumen del salón. Todo en coordenadas del modelo. */
+const EYE = 1.62, TOUR_H = 2.3;
+const STAIR_N = 13, STAIR_W = 1.3, stairRun = (STAIR_Z1 - STAIR_Z0) / (STAIR_N - 1), stairH = (Y.mezz - Y.tile) / STAIR_N;
+const stairX0 = z => eastX(z) - 0.05 - STAIR_W;
+const inStair = (x, z) => z >= STAIR_Z0 && z <= STAIR_Z1 && x >= stairX0(z) && x <= eastX(z) - 0.05;
+const stairY = z => Y.tile + stairH * (Math.min(STAIR_N - 2, Math.max(0, Math.floor((z - STAIR_Z0) / stairRun))) + 1);
+// escalones de plataformas: arista superior a→b y dirección en que bajan (3 peraltes de 18 cm, huella de 30 cm)
+const PSTEPS = [[[PLAT2_X, 20.7], [PLAT2_X, 22.2], [1, 0]], [along(P.stB, P.p1S, 4.6), along(P.stB, P.p1S, 5.9), [-P1_IN[0], -P1_IN[1]]], [[PLAT2_X, 31.9], [14.6, 31.9], [0, -1]]];
+const PLAT_ZONES = [POLY.stage, POLY.plat1, POLY.plat2, POLY.north, POLY.red, POLY.redRamp];
+const ceilAt = (x, z) => (PLAT_ZONES.some(p => inPoly(p, x, z)) ? Y.platCeil : Math.min(ceilY(x), Y.mezzCeil));
+function segDist(x, z, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
+}
+const edgeDist = (pts, x, z) => { let d = Infinity; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) d = Math.min(d, segDist(x, z, pts[j], pts[i])); return d; };
+/** Altura del piso bajo un caminante con pies cerca de y: la superficie más alta que no supere y + 0.6. */
+function walkHeight(s, x, z, y) {
+  const c = [surface(s, x, z, 0)];
+  for (const [a, b, n] of PSTEPS) { const L = dist(a, b), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], t = (x - a[0]) * u[0] + (z - a[1]) * u[1], d = (x - a[0]) * n[0] + (z - a[1]) * n[1];
+    if (t >= 0 && t <= L && d > 0 && d < 0.6) c.push(Y.plat - 0.18 * (Math.floor(d / 0.3) + 1)); }
+  if (inStair(x, z)) c.push(stairY(z));
+  if (inPoly(POLY.mezz, x, z)) c.push(Y.mezz);
+  const ok = c.filter(h => h <= y + 0.6);
+  return ok.length ? Math.max(...ok) : Math.min(...c);
+}
+let wallCache = null;
+function walkWalls() {   // [a, b, medio grueso, nivel: 0 piso · 1 mezanine · 2 ambos]
+  if (wallCache) return wallCache;
+  const jx = z => eastX(z) - 0.99, ra = along(P.stB, P.p1S, 4.6), rb = along(P.stB, P.p1S, 5.9), dn = [-P1_IN[0], -P1_IN[1]];
+  wallCache = {
+    segs: [
+      [[stairX0(STAIR_Z0), STAIR_Z0], [stairX0(STAIR_Z1), STAIR_Z1], 0.06, 2],                       // costado de la escalera
+      [[parapetX(STAIR_Z1), STAIR_Z1], [eastX(STAIR_Z1) - 1.4, STAIR_Z1], 0.06, 2],                  // espejo lateral / pretil sur del mezanine
+      [[jx(1.0), 1.0], [jx(MURAL_Z0), MURAL_Z0], 0.03, 0], [[jx(MURAL_Z0), MURAL_Z0], [eastX(MURAL_Z0), MURAL_Z0], 0.05, 0],   // jardinera y muro de espejitos
+      [P.redS, P.redBack, 0.05, 0], [[12.55, 37.2], [13.6, 38.0], 0.05, 0],                         // biombos rojos
+      [[14.6, 31.0], [14.6, 32.4], 0.03, 0],                                                         // costado de los escalones del bar
+      [[PLAT2_X, 20.66], [PLAT2_X + 0.62, 20.66], 0.06, 0], [[PLAT2_X, 22.24], [PLAT2_X + 0.62, 22.24], 0.06, 0],   // barandales
+      [ra, shift(ra, dn, 0.62), 0.06, 0], [rb, shift(rb, dn, 0.62), 0.06, 0],
+      [[parapetX(28.5) + 0.1, 28.5], [parapetX(31.3) + 0.1, 31.3], 0.31, 0],                        // barra de tronco del nicho
+    ],
+    posts: [...[1.5, 3.2, 5.0].map(d => along(P.Tc, P.tileS, d)), ...[15.5, 19.8, 24.0, 28.1].map(z => [TILE_X - 0.08, z])],
+    boxes: obstacles().filter(o => !o.piso && o.label !== 'muro del salón' && o.label !== 'escalera al mezanine'),
+  };
+  return wallCache;
+}
+const RING = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+function walkBlocked(s, x, z, y, r = 0.3) {
+  const upper = y > Y.mezz - 0.4, W_ = walkWalls(), opt = normalizeOptions(s && s.venueOptions);
+  for (const [cx, cz] of [[0, 0], ...RING]) { const px = x + cx * r, pz = z + cz * r;
+    if (upper ? !inPoly(POLY.mezz, px, pz) && !inStair(px, pz) : !inPoly(POLY.hall, px, pz)) return true; }
+  for (const [a, b, th, lv] of W_.segs) if ((lv === 2 || lv === (upper ? 1 : 0)) && segDist(x, z, a, b) < r + th) return true;
+  if (upper) return false;
+  if (inStair(x, z) && y + 0.6 < stairY(z)) return true;                                   // bajo la escalera
+  for (const o of W_.boxes) if (x > o.x1 - r && x < o.x2 + r && z > o.z1 - r && z < o.z2 + r) return true;
+  for (const p of W_.posts) if (Math.hypot(x - p[0], z - p[1]) < r + 0.08) return true;
+  for (const c of CURTAINS) if (opt[c.key] === 'extendidas') for (let i = 0; i < c.pts.length - 1; i++) if (segDist(x, z, c.pts[i], c.pts[i + 1]) < r + 0.06) return true;
+  return false;
+}
+function inside(s, x, y, z) {
+  if (!inPoly(POLY.hall, x, z) || edgeDist(POLY.hall, x, z) < 0.15) return false;
+  if (z < MURAL_Z0 && x > eastX(z) - 0.55) return false;                                     // tras el muro de espejitos
+  if (y < surface(s, x, z, 0) + 0.05) return false;
+  if (inPoly(POLY.mezz, x, z)) return y < Y.nookCeil - 0.1 || (y > Y.mezz + 0.05 && y < Y.mezzCeil - 0.1);
+  if (inStair(x, z) && y < stairY(z) + 0.05) return false;
+  return y < ceilAt(x, z) - 0.1;
+}
+const START = [25.7, 2.2], START_LOOK = [21, 1.3, 11];
+const walk = s => ({
+  eye: EYE,
+  start: { position: [START[0], surface(s, START[0], START[1], 0) + EYE, START[1]], look: START_LOOK.slice() },
+  height: (x, z, y) => walkHeight(s, x, z, y),
+  blocked: (x, z, y, r = 0.3) => walkBlocked(s, x, z, y, r),
+});
+/** Recorrido por dentro: paradas a ~2.3 m sobre el piso (la entrada a altura de ojos). Cada tramo recto entre paradas
+ * está comprobado dentro del salón y sin cruzar muros ni columnas. `look` apunta a los objetos reales si existen. */
+function tour(s) {
+  const find = t => (s && s.props || []).find(p => p.type === t), fl = (x, z) => surface(s, x, z, 0);
+  const at = (p, dy, fb) => (p ? [p.x, surface(s, p.x, p.z, p.piso || 0) + dy, p.z] : fb);
+  const main = (s && s.tables || []).find(t => t.principal), fut = find('futbolito'), hoc = find('hockey');
+  const games = fut && hoc ? [(fut.x + hoc.x) / 2, Y.tile + 0.9, (fut.z + hoc.z) / 2] : at(fut || hoc, 0.9, [25.3, 1.3, 23.0]);
+  const st = (label, x, z, look, pause = 1.5, h = TOUR_H) => ({ position: [x, fl(x, z) + h, z], look, label, pause });
+  return [
+    st('Entrada', START[0], START[1], START_LOOK.slice(), 1.5, EYE),
+    st('Mesa de dulces', 24.4, 5.4, at(find('mesa-dulces'), 0.9, [21.3, 0.9, 6.7])),
+    st('Cabina de fotos', 23.6, 7.8, at(find('photobooth-tv'), 1.4, [20.6, 1.9, 4.0])),
+    st('Pista de baile', 17.0, 12.0, [12.5, 0.5, 15.5], 1.2),
+    st('Escenario y DJ', 15.2, 14.0, at(find('dj-completo'), 1.2, [10.8, 1.7, 12.65]), 1.8),
+    st('Mesa principal', 14.6, 17.6, main ? [main.x, fl(main.x, main.z) + 1.1, main.z] : [9.75, 1.6, 17.4], 2),
+    st('Mesas de la alfombra', 14.4, 20.6, [14.4, 0.7, 25.3]),
+    st('Barra y zona roja', 15.6, 31.4, [7.2, 1.5, 35.4], 1.8),
+    st('Mesas de la loseta', 21.0, 31.8, [21.2, 0.8, 21.5]),
+    st('Juegos del nicho', 21.8, 22.6, games, 1.6),
+    st('Escalera y mural de cerezos', 22.6, 12.4, [27.0, 1.6, 13.6], 1.6),
+    st('Vista del salón', 24.8, 6.0, [15, 1.0, 24], 2.5, 2.6),
+  ];
+}
+
 /* ───────────────────────── texturas ───────────────────────── */
 const photos = {};
 let pending;
 function ready() {
   if (!pending) {
-    const files = { cerezos: 'espejos-cerezos.jpg', madera: 'espejos-madera.jpg', piedra: 'espejos-piedra.jpg', tunel: 'espejos-tunel.jpg', exterior: 'espejos-exterior.jpg', logo: 'jch-logo.png', celosia: 'celosia.png' };
+    const files = { cerezos: 'espejos-cerezos.jpg', madera: 'espejos-madera.jpg', piedra: 'espejos-piedra.jpg', tunel: 'espejos-tunel.jpg', logo: 'jch-logo.png', celosia: 'celosia.png' };
     pending = Promise.all(Object.entries(files).map(([k, f]) => new Promise((resolve, reject) => {
       const map = new T.Texture(); map.colorSpace = k === 'celosia' ? T.NoColorSpace : T.SRGBColorSpace; map.anisotropy = 4; map.userData.shared = true; photos[k] = map;
       const img = new Image();
-      img.onload = () => { map.image = img; map.needsUpdate = true; resolve(); };
+      img.onload = () => { map.image = img; map.needsUpdate = true; if (k === 'logo') refreshMedallion(); resolve(); };
       img.onerror = () => reject(Error('No se pudo cargar una textura del Salón de los Espejos'));
       img.src = '/assets/textures/' + f;
     }))).then(() => undefined);
@@ -195,6 +320,21 @@ function canvasTex(key, w, h, draw, repeat = true) {
     canvasCache.set(key, t);
   }
   return canvasCache.get(key);
+}
+/* Medallón de bronce con el emblema (jch-logo.png). Mientras el logo carga es un disco de bronce liso;
+ * al cargar, ready() lo redibuja sobre el mismo lienzo (todas las mallas comparten esa textura). */
+function drawMedallion(g, w) {
+  g.clearRect(0, 0, w, w); const gr = g.createRadialGradient(128, 128, 20, 128, 128, 128); gr.addColorStop(0, '#4a3d2e'); gr.addColorStop(1, '#1c1712');
+  g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.strokeStyle = '#7a6645'; g.lineWidth = 6;
+  for (const r of [118, 104]) { g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke(); }
+  const img = photos.logo && photos.logo.image;
+  if (img && img.complete && img.naturalWidth) { const c = document.createElement('canvas'); c.width = c.height = 176; const q = c.getContext('2d'); q.drawImage(img, 0, 0, 176, 176); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#c2a468'; q.fillRect(0, 0, 176, 176);
+    g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(c, 40, 40); g.restore(); }   // volteado: el modelo se dibuja con scale.z = -1
+  else { const gb = g.createRadialGradient(118, 112, 8, 128, 128, 96); gb.addColorStop(0, '#8a7350'); gb.addColorStop(1, '#4e3f2c'); g.fillStyle = gb; g.beginPath(); g.arc(128, 128, 96, 0, 7); g.fill(); }
+}
+function refreshMedallion() {
+  const t = canvasCache.get('medallion'); if (!t) return;
+  drawMedallion(t.image.getContext('2d'), t.image.width); t.needsUpdate = true;
 }
 function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 function speckle(g, w, h, n, colors, seed, size = 2) { const r = rng(seed); for (let i = 0; i < n; i++) { g.fillStyle = colors[(r() * colors.length) | 0]; g.fillRect(r() * w, r() * h, size, size); } }
@@ -225,14 +365,7 @@ const TEX = {
     g.lineWidth = 12; g.strokeRect(0, 0, w, h);
   }),
   // medallón de bronce con el emblema del salón (jch-logo.png, cargado en ready())
-  medallion: () => canvasTex('medallion', 256, 256, (g, w) => {
-    g.clearRect(0, 0, w, w); const gr = g.createRadialGradient(128, 128, 20, 128, 128, 128); gr.addColorStop(0, '#4a3d2e'); gr.addColorStop(1, '#1c1712');
-    g.fillStyle = gr; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.strokeStyle = '#7a6645'; g.lineWidth = 6;
-    for (const r of [118, 104]) { g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke(); }
-    const img = photos.logo && photos.logo.image;
-    if (img) { const c = document.createElement('canvas'); c.width = c.height = 176; const q = c.getContext('2d'); q.drawImage(img, 0, 0, 176, 176); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#c2a468'; q.fillRect(0, 0, 176, 176); g.drawImage(c, 40, 40); }
-    else { g.fillStyle = '#c2a468'; g.font = 'bold 62px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('JCH', 128, 132); }
-  }, false),
+  medallion: () => canvasTex('medallion', 256, 256, drawMedallion, false),
   // vinil del desierto en la puerta
   door: () => canvasTex('doorDecal', 256, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f4c64a'); gr.addColorStop(.25, '#f08a3a'); gr.addColorStop(.48, '#b9456a'); gr.addColorStop(.62, '#4a5a8c'); gr.addColorStop(1, '#8fb9c8');
@@ -280,10 +413,9 @@ function build(c) {
     mirror: std(0xcfd6d4, { metalness: 0.95, roughness: 0.06 }),
     mirrorDark: std(0x8f9896, { metalness: 0.95, roughness: 0.08 }),
     screen: std(0x08090a, { roughness: 0.15, metalness: 0.3 }),
-    exterior: new T.MeshBasicMaterial({ map: photos.exterior, side: T.FrontSide, toneMapped: false }),
     lamp: std(0xfff6dd, { emissive: 0xffeecc, emissiveIntensity: 0.9 }),
   };
-  mt.mirror.name = 'Espejo · Salón'; mt.mirrorDark.name = 'Espejo · Nicho'; mt.exterior.map.wrapS = T.RepeatWrapping;
+  mt.mirror.name = 'Espejo · Salón'; mt.mirrorDark.name = 'Espejo · Nicho';
 
   /* helpers geométricos (coordenadas del modelo) */
   const add = (geo, material, parent = venue, name = '') => { const m = new T.Mesh(geo, material); m.castShadow = false; m.receiveShadow = true; m.name = name; parent.add(m); return m; };
@@ -317,11 +449,6 @@ function build(c) {
     if (o.noShadow) m.castShadow = false; return m;
   }
   const box = (w, h, d, x, y, z, material, parent = venue, name = '') => { const m = add(new T.BoxGeometry(w, h, d), material, parent, name); m.position.set(x, y, z); m.castShadow = parent !== roof; return m; };
-  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  const along = (a, b, d) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return lerp(a, b, d / L); };
-  const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const normal = (a, b) => { const L = dist(a, b); return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; };
-  const shift = (p, n, d) => [p[0] + n[0] * d, p[1] + n[1] * d];
 
   /* ── 1. Pisos ── */
   flat(POLY.hall, -0.02, std(0x8f8d86), 1, venue, 'Base del salón');
@@ -399,7 +526,6 @@ function build(c) {
   for (const z of [15.5, 19.8, 24.0, 28.1]) box(0.14, 0.55, 0.14, TILE_X - 0.08, Y.tile + 0.275, z, mt.woodTrim, venue, 'Poste de madera');
 
   /* ── 3. Ventanales ── */
-  const extGroup = new T.Group(); extGroup.name = 'Exterior'; venue.add(extGroup);
   function windows(a, b, floorY, o = {}) {
     const L = dist(a, b), n = Math.max(1, Math.round(L / 1.45)), top = o.top || 3.05, sill = floorY + 0.12, nrm0 = normal(a, b), mid = lerp(a, b, .5);
     const inward = inPoly(POLY.hall, ...shift(mid, nrm0, 0.6)) ? 1 : -1, nIn = [nrm0[0] * inward, nrm0[1] * inward];
@@ -407,8 +533,6 @@ function build(c) {
     wall(a, b, sill, top, mt.glass, { noShadow: true, name: 'Cristal' });
     slab(a, b, top, top + 0.16, 0.18, mt.frame); slab(a, b, floorY + 1.0, floorY + 1.06, 0.07, mt.frame, { noShadow: true });
     for (let i = 0; i <= n; i++) { const p = lerp(a, b, i / n); box(0.07, top - floorY, 0.1, p[0], (top + floorY) / 2, p[1], mt.frame).rotation.y = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); }
-    // paisaje exterior
-    const ea = shift(a, nIn, -9), eb = shift(b, nIn, -9); wall(inward > 0 ? ea : eb, inward > 0 ? eb : ea, -1.5, 7.5, mt.exterior, { tu: 14, tv: 9, parent: extGroup, noShadow: true, name: 'Exterior' });
     // cortinas blancas
     const mode = o.curtains || opt.visillos; if (mode === 'sin') return;
     for (let i = 0; i < n; i++) { const p0 = shift(lerp(a, b, (i + 0.06) / n), nIn, 0.16), p1 = shift(lerp(a, b, (i + 0.94) / n), nIn, 0.16); sheer(p0, p1, floorY + 0.14, top - 0.04, mode === 'amarradas'); }
@@ -438,8 +562,8 @@ function build(c) {
     slab(a, doorB, 2.42, 2.5, 0.08, mt.frame, { noShadow: true });
     const decal = new T.MeshStandardMaterial({ map: TEX.door(), transparent: true, opacity: 0.9, side: T.DoubleSide, roughness: 0.6 });
     wall(doorA, lerp(a, b, .58), DOOR_Y + 0.05, 2.42, decal, { fit: true, off: 0.02, noShadow: true, name: 'Puerta de acceso' }); wall(lerp(a, b, .58), doorB, DOOR_Y + 0.05, 2.42, decal, { fit: true, off: 0.02, noShadow: true, name: 'Puerta de acceso' });
-    const n0 = normal(a, b), inw = inPoly(POLY.hall, ...shift(lerp(a, b, .5), n0, 0.6)) ? 1 : -1; { const xa = shift(a, n0, -9 * inw), xb = shift(b, n0, -9 * inw); wall(inw > 0 ? xa : xb, inw > 0 ? xb : xa, -1.5, 7.5, mt.exterior, { tu: 14, tv: 9, parent: extGroup, noShadow: true, name: 'Exterior' }); }
-    flat([shift(a, n0, -inw * 0.05), shift(b, n0, -inw * 0.05), shift(b, n0, -4.5 * inw), shift(a, n0, -4.5 * inw)], DOOR_Y - 0.02, mt.concrete, 2, extGroup, 'Terraza de acceso'); }
+    const n0 = normal(a, b), inw = inPoly(POLY.hall, ...shift(lerp(a, b, .5), n0, 0.6)) ? 1 : -1;
+    flat([shift(a, n0, -inw * 0.05), shift(b, n0, -inw * 0.05), shift(b, n0, -4.5 * inw), shift(a, n0, -4.5 * inw)], DOOR_Y - 0.02, mt.concrete, 2, venue, 'Terraza de acceso'); }
 
   /* ── 4. Muro oriente: celosía de cuadros, mural de cerezos, escalera, mezanine y nicho ── */
   const eA = [eastX(1.0), 1.0], eB = [eastX(MURAL_Z0), MURAL_Z0], eC = [eastX(STAIR_Z1), STAIR_Z1], eD = P.ne;
@@ -544,29 +668,28 @@ function build(c) {
   }
   for (const z of COLS_Z) mirrorColumn(TILE_X - 0.16, z);
   const whiteCol = (x, z, top = Y.platCeil, base = Y.plat) => box(0.22, top - base, 0.22, x, (top + base) / 2, z, mt.white, venue, 'Columna blanca');
-  for (const z of [19.2, 23.1, 27.0]) whiteCol(PLAT2_X - 0.15, z);
-  for (const d of [4.0, 8.1]) { const p = shift(along(P.stB, P.p1S, d), normal(P.stB, P.p1S), inPoly(POLY.plat1, ...shift(lerp(P.stB, P.p1S, .5), normal(P.stB, P.p1S), 0.3)) ? 0.15 : -0.15); whiteCol(p[0], p[1]); }
+  for (const z of PLAT2_COLS_Z) whiteCol(PLAT2_COL_X, z);
+  for (const p of PLAT1_COLS) whiteCol(p[0], p[1]);
   whiteCol(24.28, 9.47, ceilY(24.28), Y.tile); for (const sgn of [-1, 1]) { const tv = box(1.15, 0.68, 0.06, 24.28, 3.0, 9.47 + sgn * 0.2, mt.screen, venue, 'Pantalla'); tv.rotation.x = sgn * 0.14; }
-  whiteCol(P.stA[0] - 0.1, P.stA[1] - 0.1); whiteCol(ST0[0] - 0.12, ST0[1] - 0.08);
+  for (const p of STAGE_COLS) whiteCol(p[0], p[1]);
   // bocinas colgadas y barra de luces del escenario
-  for (const p of [[PLAT2_X - 0.15, 19.0], ST0]) { box(0.42, 1.25, 0.42, p[0] - 0.12, 2.25, p[1] - 0.3, mt.black, venue, 'Bocina'); }
+  box(0.42, 1.25, 0.42, ST0[0] - 0.12, 2.25, ST0[1] - 0.3, mt.black, venue, 'Bocina');
+  // bocina grande en la columna de z = 23.1, alta y mirando al salón (no estorba a la mesa principal)
+  { const x = PLAT2_COL_X + 0.11 + 0.21, z = PLAT2_COLS_Z[1]; box(0.42, 0.95, 0.42, x, 2.58, z, mt.black, venue, 'Bocina'); box(0.02, 0.84, 0.36, x + 0.215, 2.58, z, mt.band, venue, 'Rejilla de bocina'); }
   { const a = [P.stA[0], P.stA[1]], b = [ST0[0], ST0[1]]; slab(a, b, 3.2, 3.28, 0.08, mt.black, { name: 'Barra de luces' });
     for (const t of [.15, .38, .62, .85]) { const p = lerp(a, b, t), m = add(new T.CylinderGeometry(0.1, 0.12, 0.24, 12), mt.black, venue, 'Luz robótica'); m.position.set(p[0], 3.05, p[1]); } }
-  // cortinas vino del escenario: recogidas en los postes o extendidas cerrando el frente
+  // cortinas vino (tres tramos del riel): recogidas junto a sus columnas o extendidas cerrando el tramo
   function drape(a, b, y0, y1, wave = 0.07, freq = 5) {
     const w = dist(a, b), seg = Math.max(8, Math.round(w * 14)), pos = [], idx = [], dirx = (b[0] - a[0]) / w, dirz = (b[1] - a[1]) / w, nx = -dirz, nz = dirx;
     for (let j = 0; j <= 1; j++) for (let i = 0; i <= seg; i++) { const u = i / seg, f = Math.sin(u * w * freq * Math.PI) * wave; pos.push(a[0] + dirx * w * u + nx * f, j ? y1 : y0, a[1] + dirz * w * u + nz * f); }
     for (let i = 0; i < seg; i++) idx.push(i, i + 1, seg + 2 + i, i, seg + 2 + i, seg + 1 + i);
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return add(g, mt.wine, venue, 'Cortina del escenario');
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return add(g, mt.wine, venue, 'Cortina vino');
   }
-  { const a = P.stA, b = ST0, dir = [(b[0] - a[0]) / ST_LEN, (b[1] - a[1]) / ST_LEN], n0 = normal(a, b), nIn = inPoly(POLY.stage, ...shift(lerp(a, b, .5), n0, 0.4)) ? n0 : [-n0[0], -n0[1]];
-    const on = (p, d) => shift(shift(p, dir, d), nIn, 0.1), y0 = Y.plat + 0.02;
-    if (opt.cortinas === 'extendidas') { drape(on(a, 0.15), on(b, -0.15), y0, 3.2); drape(on(b, 0.2), shift(P.stB, nIn, 0.1), y0, 3.2); }
-    else { // recogidas: un paño junto a cada poste de la boca, el grande del costado sur y el de la columna de la bocina
-      drape(on(a, 0.22), on(a, 0.6), y0, 3.2, 0.09, 9); drape(on(b, -0.6), on(b, -0.22), y0, 3.2, 0.09, 9);
-      drape(on(b, 0.22), on(b, 0.82), y0, 3.2, 0.11, 9);
-      drape([PLAT2_X - 0.14, a[1] + 0.22], [PLAT2_X - 0.14, a[1] + 0.58], y0, 3.2, 0.09, 9); drape([PLAT2_X - 0.15, 18.5], [PLAT2_X - 0.15, 18.86], y0, 3.2, 0.09, 9); }
-    slab(a, b, 3.2, 3.24, 0.05, mt.steel); }
+  { const y0 = Y.plat + 0.02;
+    for (const c of CURTAINS) { const p = c.pts, n = p.length - 1, open = opt[c.key] !== 'extendidas';
+      for (let i = 0; i < n; i++) slab(p[i], p[i + 1], 3.2, 3.24, 0.05, mt.steel, { name: 'Riel de cortinas' });
+      if (open) { drape(along(p[0], p[1], c.gap), along(p[0], p[1], c.gap + c.w), y0, 3.2, 0.09, 9); drape(along(p[n], p[n - 1], c.gap + c.w), along(p[n], p[n - 1], c.gap), y0, 3.2, 0.09, 9); }
+      else for (let i = 0; i < n; i++) drape(i ? p[i] : along(p[0], p[1], c.gap), i < n - 1 ? p[i + 1] : along(p[n], p[n - 1], c.gap), y0, 3.2); } }
 
   /* ── 7. Plafones (grupo de techo) ── */
   { const rf = (pts, y, name = 'Plafón') => flat(pts, y, mt.ceiling, 1, roof, name, true);
@@ -631,5 +754,5 @@ function mergeStatic(root) {
   }
 }
 
-window.JCHEspejos = { Y, W, D, P, POLY, metrics, surface, upperAt, obstacles, optionDefs, normalizeOptions, defaults, views, ready, photos, build, inPoly, eastX, parapetX };
+window.JCHEspejos = { Y, W, D, P, POLY, metrics, surface, upperAt, obstacles, optionDefs, normalizeOptions, defaults, views, walk, tour, inside, ready, photos, build, inPoly, eastX, parapetX };
 })();

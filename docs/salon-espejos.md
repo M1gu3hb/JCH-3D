@@ -19,7 +19,9 @@ Levantamiento del 29 de noviembre de 2026 a partir del recorrido en video del sa
 - La zona roja está al nivel de la loseta, con rampa roja desde la alfombra del fondo.
 - La escalera al mezanine corre a lo largo del muro (z 12.8 → 16.9). El mezanine tiene solo 2 a 2.5 m de fondo.
 - Cinco columnas de espejo sobre el borde de la loseta, cada una con una pantalla alta que mira hacia las mesas de la loseta, y cinco en el nicho bajo el mezanine.
-- El escenario es una tarima blanca de 4.55 m de frente con celosía de líneas negras y **tres medallones con el emblema del salón**; termina en una esquina (z 15.1) desde donde sigue liso el frente de la plataforma norte. Las cortinas vino cuelgan a los lados de la boca del escenario, nunca al centro.
+- El escenario es una tarima blanca de 4.55 m de frente con celosía de líneas negras y **tres medallones con el emblema del salón**; termina en una esquina (z 15.1) desde donde sigue liso el frente de la plataforma norte.
+- **Hueco de la mesa principal**: en la plataforma norte, entre la columna de la esquina del escenario (z 15.0) y la siguiente columna blanca. En el video mide ~4.15 m entre ejes; a petición del salón la columna se dibuja en **z 19.7** (hueco de ~4.6 m). Las otras columnas de esa plataforma siguen en z 23.1 y 27.0. La bocina grande cuelga de la columna de z 23.1, mirando al salón; la otra sigue en la columna sur del escenario.
+- **Cortinas vino en tres tramos** sobre un riel al frente de las plataformas, cada tramo con dos paños que se recogen junto a sus columnas: izquierda del escenario (de la columna sur del escenario, por la esquina, a la primera columna blanca de la plataforma de la entrada), boca del escenario, y hueco de la mesa principal (35 cm detrás del canto de la plataforma). Recogidas nunca dejan un paño a media boca.
 - El muro de la entrada es blanco, con espejitos cuadrados salpicados y una jardinera corrida con plantas al pie.
 - El muro del fondo del mezanine es turquesa.
 
@@ -27,15 +29,25 @@ Las constantes están en `src/venue-espejos.js` (`Y`, `P`, `POLY`, `COLS_Z`). El
 
 ## Qué representa el modelo
 
-Pisos por nivel (alfombra, madera, loseta de 33.3 cm, zona roja), frentes de plataforma, escenario con frente de celosía y tres medallones, escalones y barandales de madera, ventanales con manguetería y visillos amarrados, muro sur de cristal con la puerta, muro de espejitos con jardinera, mural de cerezos, escalera, mezanine con pretil, remate de tronco y muro turquesa, nicho de espejos con banca y columnas, muro de piedra con postes, biombos rojos de celosía de hojas, barra con estantes, botellas, cubierta y barriles, fondo iluminado del túnel, columnas de espejo con pantallas, columnas blancas, bocinas, estructura de luces, cortinas vino del escenario y techos inclinados.
+Pisos por nivel (alfombra, madera, loseta de 33.3 cm, zona roja), frentes de plataforma, escenario con frente de celosía y tres medallones, escalones y barandales de madera, ventanales con manguetería y visillos amarrados (sin paisaje detrás: por las ventanas se ve el fondo de la escena), muro sur de cristal con la puerta, muro de espejitos con jardinera, mural de cerezos, escalera, mezanine con pretil, remate de tronco y muro turquesa, nicho de espejos con banca y columnas, muro de piedra con postes, biombos rojos de celosía de hojas, barra con estantes, botellas, cubierta y barriles, fondo iluminado del túnel, columnas de espejo con pantallas, columnas blancas, bocinas, estructura de luces, cortinas vino del escenario y techos inclinados.
 
-Opciones del salón (pestaña **Salón**): cortinas del escenario **recogidas o extendidas**, visillos de los ventanales **amarrados, sueltos o sin visillos**, y mezanine **normal o transparente** para ver el nicho.
+Opciones del salón (pestaña **Salón**): cada tramo de cortinas vino (**a la izquierda del escenario**, **del escenario** y **de la mesa principal**) **recogido o extendido** por separado, visillos de los ventanales **amarrados, sueltos o sin visillos**, y mezanine **normal o transparente** para ver el nicho.
+
+## Datos para caminar y para el recorrido
+
+`JCHVenues.walk(layout)`, `tour(layout)` e `inside(layout, x, y, z)` (en Salón Encanto devuelven `null`, `[]` y `true`) los usa la vista del cliente:
+
+- **walk**: altura de ojos (1.62 m), punto de partida recién cruzada la puerta, `height(x, z, y)` (el piso más alto que no supere los pies + 60 cm: niveles, rampas, escalones, la escalera peldaño a peldaño y el mezanine) y `blocked(x, z, y, r)` (muros, columnas, barra, biombos, jardinera, barandales, costado y bajo de la escalera, pretil del mezanine, muro de espejos del nicho y las cortinas extendidas). Plataformas y loseta se suben; bajo el mezanine se camina a nivel de loseta.
+- **tour**: 12 paradas por dentro (entrada, dulces, cabina de fotos, pista, escenario, mesa principal, alfombra, barra, loseta, juegos, escalera y vista final) a ~2.3 m sobre el piso. Si hay objetos o mesa principal, mira a su posición real.
+- **inside**: dentro del contorno del salón (a más de 15 cm del muro) y bajo el plafón de ese sitio.
+
+Cada parada y cada tramo recto entre paradas (cada 0.25 m) se comprobó dentro del salón y sin cruzar muros ni columnas.
 
 ## Aproximaciones que quedan
 
 - Las posiciones de las columnas de espejo del nicho y del biombo rojo pequeño son aproximadas (el video las muestra poco).
 - Los espejos reflejan un entorno capturado del propio salón, no un reflejo plano exacto.
-- La textura de piedra y el paisaje exterior son genéricos.
+- La textura de piedra es genérica.
 - El muro turquesa del mezanine lleva en la realidad un mural en un tramo; el video no lo muestra con nitidez y se dejó liso.
 - El video no recorre la cocina, los baños ni el túnel de acceso al bar; no están modelados.
 
@@ -43,4 +55,4 @@ Para afinar cualquier medida conviene un video nuevo que muestre esa zona de cer
 
 ## Distribución de ejemplo (XV años)
 
-`public/assets/models/espejos-propuesta.json`: 13 mesas cuadradas de 1.20 m con 8 sillas (9 sobre la loseta, alternadas en dos filas para cubrirla, y 4 sobre la alfombra del fondo) y mesa principal de 3.60 m para 7 con silla alta al centro, 111 lugares en total. Cabina y equipo de DJ en el escenario, cabina de fotos sobre la plataforma junto a la entrada, mesa de dulces y pastel a su pie, futbolito y hockey de aire en el nicho, periqueras en el mezanine y junto a la barra. No representa la capacidad máxima del salón.
+`public/assets/models/espejos-propuesta.json`: 13 mesas cuadradas de 1.20 m con 8 sillas (9 sobre la loseta, alternadas en dos filas para cubrirla, y 4 sobre la alfombra del fondo) y mesa principal de 3.60 m para 7 con silla alta al centro (111 lugares en total), centrada en el hueco junto al escenario, con la mesa plateada detrás y las letras XV iluminadas a su derecha (pasando la columna, pegadas a los ventanales para no tapar los escalones). Cabina y equipo de DJ en el escenario, cabina de fotos sobre la plataforma junto a la entrada, mesa de dulces y pastel a su pie, futbolito y hockey de aire en el nicho, periqueras en el mezanine y junto a la barra. No representa la capacidad máxima del salón.

@@ -263,8 +263,19 @@ function cabinaDJ(g, luz, x, z) {
   }
   const lamp = new T.PointLight(new T.Color(luz), 0.6, 4.5, 2); lamp.position.set(0, 0.7, 0.5); grp.add(lamp);
 }
+// Focos LED de marquesina: una sola geometría y un material emisivo compartidos por todas las letras.
+let ledGeo = null, ledMat = null;
 function letrasXV(g, color) {
-  const m = mat(color, { roughness: 0.45 }), H = 1.5, th = 0.3, depth = 0.3;
+  const m = mat(color, { roughness: 0.45, emissive: 0xffffff, emissiveIntensity: 0.16 }), H = 1.5, th = 0.3, depth = 0.3;
+  // focos a lo largo de los trazos de la X y la V, sobre la cara (frente = +z), cada ~11 cm; sin luces reales
+  if (!ledGeo) { ledGeo = shared(new T.SphereGeometry(0.028, 8, 6)); ledMat = shared(mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.3 })); }
+  const strokes = [[[-1.15, 0.09], [-0.3, 1.41]], [[-0.3, 0.09], [-1.15, 1.41]], [[0.3, 1.41], [0.725, 0.2]], [[1.15, 1.41], [0.725, 0.2]]], pts = [];
+  for (const [a, b] of strokes) { const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.11);
+    for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, y = a[1] + (b[1] - a[1]) * i / n;
+      if (!pts.some(p => Math.hypot(p[0] - x, p[1] - y) < 0.07)) pts.push([x, y]); } }   // sin repetir en el cruce de la X ni en el pico de la V
+  const leds = new T.InstancedMesh(ledGeo, ledMat, pts.length), o = new T.Object3D(); leds.name = 'Focos LED';
+  pts.forEach(([x, y], i) => { o.position.set(x, y, depth / 2 + 0.02); o.updateMatrix(); leds.setMatrixAt(i, o.matrix); });
+  leds.castShadow = false; g.add(leds);
   const ex = { depth, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 };
   // X: dos barras diagonales
   const bar = (x0, x1) => { const s = new T.Shape(); s.moveTo(x0, 0); s.lineTo(x0 + th, 0); s.lineTo(x1 + th, H); s.lineTo(x1, H); s.closePath(); return s; };
