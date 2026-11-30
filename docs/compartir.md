@@ -33,4 +33,11 @@ JCH_RPC_URL=/__mock/rpc npm run dev   # mock en memoria con las mismas operacion
 node tests/share-links.cjs            # levanta su propio servidor con el mock y deja capturas en artifacts/share-links/
 ```
 
+## Nombres, imagen y pruebas extra
+
+- **Nombre (`slug`)**: `^[a-z0-9][a-z0-9-]{1,59}$` y no reservado. La lista de reservados es la misma en `c_reservados` (SQL), `api/_config.js`, `src/share.js` y la exclusión de `vercel.json`; `tests/share-extra.cjs` falla si divergen.
+- **Imagen**: JPEG real en base64 (empieza con `/9j/`), ≤ 300 KB. El cliente y el simulador lo exigen; `api/og.js` sirve sólo JPEG (FF D8 FF) ≤ 320 KB y si no, redirige a la portada.
+- **`supabase/migrations/PENDIENTE_jch3d_enlaces_endurecer_guardar.sql`**: lleva la misma validación al SQL (JPEG real, ≤ 300 KB) y evita que una petición inválida fije la clave. Sin aplicar; la revisa y aplica el orquestador.
+- `node tests/share-extra.cjs`: contrato del simulador igual al SQL, inyección en la página del enlace, metatags, doble clic en Crear enlace.
+
 `public/assets/og-default.jpg` (1200×630) se generó una sola vez con Playwright a partir de un HTML sencillo; es un archivo estático normal.

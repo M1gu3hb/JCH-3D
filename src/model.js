@@ -93,7 +93,7 @@ function tableHull(t){const points=[];if(t.shape==='round'){for(let i=0;i<32;i++
 function selectionRing(hull,y=.03){const c=hull.reduce((a,p)=>({x:a.x+p.x/hull.length,z:a.z+p.z/hull.length}),{x:0,z:0}),out=hull.map(p=>{const dx=p.x-c.x,dz=p.z-c.z,l=Math.hypot(dx,dz)||1;return {x:p.x+dx/l*.09,z:p.z+dz/l*.09}}),shape=new THREE.Shape(out.map(p=>new THREE.Vector2(p.x,p.z)));shape.holes.push(new THREE.Path(hull.map(p=>new THREE.Vector2(p.x,p.z)).reverse()));const g=new THREE.ShapeGeometry(shape);g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xc9a13b,side:THREE.DoubleSide,depthTest:false,transparent:true,opacity:.95}));m.position.y=y;m.renderOrder=95;m.visible=false;m.name='Selección';m.userData.noExport=true;m.userData.selectionRing=true;return m}
 function validate(s){
  if(!s||s.version!==1||!['inside','outside'].includes(s.extent)||!Array.isArray(s.tables)||s.tables.length>100)throw Error('Archivo de distribución no válido');
- const venue=s.venue??'encanto';if(!JCHVenues.names[venue])throw Error('Salón no válido');
+ const venue=s.venue??'encanto';if(typeof venue!=='string'||!Object.prototype.hasOwnProperty.call(JCHVenues.names,venue))throw Error('Salón no válido');
  for(const [k,min,max] of [['stageH',.1,1.5],['rampL',2,7],['floorX',0,40],['floorZ',0,60]])if(!Number.isFinite(s[k])||s[k]<min||s[k]>max)throw Error('Medida no válida: '+k);
  // Salones con pista fija (arquitectura) aceptan e ignoran las medidas editables de archivos anteriores.
  const fixed=!!JCHVenues.metrics({...JCHVenues.defaults(venue),venue}).fixedFloor;

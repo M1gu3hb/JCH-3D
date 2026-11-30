@@ -20,7 +20,7 @@ const views = s => (isE(s) ? E().views(s) : []);
 const optionDefs = venue => (venue === 'espejos' ? E().optionDefs() : []);
 const normalizeOptions = (venue, o) => (venue === 'espejos' ? E().normalizeOptions(o) : {});
 function defaults(venue = 'encanto') {
-  if (!names[venue]) throw Error('Salón no válido');
+  if (typeof venue !== 'string' || !Object.prototype.hasOwnProperty.call(names, venue)) throw Error('Salón no válido');
   return venue === 'espejos' ? E().defaults() : { version: 1, venue, extent: 'inside', stageH: 0.65, rampL: 4.5, floorX: 11.5, floorZ: 10, floorAngle: 0, tables: [] };
 }
 const ready = venue => (venue === 'espejos' ? E().ready() : Promise.resolve());

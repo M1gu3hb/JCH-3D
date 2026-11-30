@@ -87,11 +87,11 @@ const STAGE_COLS = [[P.stA[0] - 0.1, P.stA[1] - 0.1], [ST0[0] - 0.12, ST0[1] - 0
 const CURTAINS = (() => {
   const meet = (p, u, q, v) => { const c = u[0] * v[1] - u[1] * v[0], t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / c; return [p[0] + u[0] * t, p[1] + u[1] * t]; };
   const a = shift(P.stA, STAGE_IN, 0.1), b = shift(ST0, STAGE_IN, 0.1), c4 = shift(along(P.stB, P.p1S, 4.0), P1_IN, 0.1);
-  const corner = meet(b, [P.stB[0] - P.stA[0], P.stB[1] - P.stA[1]], c4, [P.p1S[0] - P.stB[0], P.p1S[1] - P.stB[1]]), xr = PLAT2_X - 0.35;
+  const corner = meet(b, [P.stB[0] - P.stA[0], P.stB[1] - P.stA[1]], c4, [P.p1S[0] - P.stB[0], P.p1S[1] - P.stB[1]]), xr = PLAT2_X - 0.31;
   return [
     { key: 'cortinaIzq', pts: [b, corner, c4], gap: 0.2, w: 0.55 },
     { key: 'cortinas', pts: [a, b], gap: 0.2, w: 0.4 },
-    { key: 'cortinaDer', pts: [[xr, STAGE_COLS[0][1]], [xr, PLAT2_COLS_Z[0]]], gap: 0.15, w: 0.34 },
+    { key: 'cortinaDer', pts: [[xr, STAGE_COLS[0][1]], [xr, PLAT2_COLS_Z[0]]], gap: 0.15, w: 0.34, wave: 0.04 },   // ondas suaves: junto al canto de la mesa principal (mantel a x ≈ 10.07) la tela no puede tocarla
   ];
 })();
 
@@ -688,8 +688,8 @@ function build(c) {
   { const y0 = Y.plat + 0.02;
     for (const c of CURTAINS) { const p = c.pts, n = p.length - 1, open = opt[c.key] !== 'extendidas';
       for (let i = 0; i < n; i++) slab(p[i], p[i + 1], 3.2, 3.24, 0.05, mt.steel, { name: 'Riel de cortinas' });
-      if (open) { drape(along(p[0], p[1], c.gap), along(p[0], p[1], c.gap + c.w), y0, 3.2, 0.09, 9); drape(along(p[n], p[n - 1], c.gap + c.w), along(p[n], p[n - 1], c.gap), y0, 3.2, 0.09, 9); }
-      else for (let i = 0; i < n; i++) drape(i ? p[i] : along(p[0], p[1], c.gap), i < n - 1 ? p[i + 1] : along(p[n], p[n - 1], c.gap), y0, 3.2); } }
+      if (open) { drape(along(p[0], p[1], c.gap), along(p[0], p[1], c.gap + c.w), y0, 3.2, c.wave || 0.09, 9); drape(along(p[n], p[n - 1], c.gap + c.w), along(p[n], p[n - 1], c.gap), y0, 3.2, c.wave || 0.09, 9); }
+      else for (let i = 0; i < n; i++) drape(i ? p[i] : along(p[0], p[1], c.gap), i < n - 1 ? p[i + 1] : along(p[n], p[n - 1], c.gap), y0, 3.2, c.wave || 0.07); } }
 
   /* ── 7. Plafones (grupo de techo) ── */
   { const rf = (pts, y, name = 'Plafón') => flat(pts, y, mt.ceiling, 1, roof, name, true);

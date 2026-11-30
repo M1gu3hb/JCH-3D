@@ -1,7 +1,11 @@
 (()=>{'use strict';
 const MAX_BYTES=180000,MAX_TOKEN=32000;
 const SETTINGS={light:'studio',exposure:100,fill:100,background:'ivory',quality:'auto',roof:false,shadows:true};
-function settings(value={}){return {light:['studio','day','warm','party'].includes(value.light)?value.light:'studio',exposure:clamp(value.exposure,35,200,100),fill:clamp(value.fill,20,200,100),background:['ivory','white','dark'].includes(value.background)?value.background:'ivory',quality:['auto','high','low'].includes(value.quality)?value.quality:'auto',roof:!!value.roof,shadows:value.shadows!==false}}
+// Ambientes de luz de la vista del cliente [clave, nombre]. Los enlaces guardados conservan el suyo; sin valor se usa Estudio.
+const LIGHTS=[['gala','Gala dorada'],['noche','Noche azul'],['rosa','Rosa'],['esmeralda','Esmeralda'],['atardecer','Atardecer'],['velas','Velas'],['neon','Neón'],['party','Fiesta'],['studio','Estudio'],['day','Luz natural'],['warm','Cálida']];
+// Ambiente por defecto de las presentaciones nuevas: Espejos se ve mejor con Gala dorada; Encanto conserva Estudio.
+const lightDefault=venue=>venue==='espejos'?'gala':'studio',defaultsFor=venue=>({...SETTINGS,light:lightDefault(venue)});
+function settings(value={}){return {light:LIGHTS.some(l=>l[0]===value.light)?value.light:'studio',exposure:clamp(value.exposure,35,200,100),fill:clamp(value.fill,20,200,100),background:['ivory','white','dark'].includes(value.background)?value.background:'ivory',quality:['auto','high','low'].includes(value.quality)?value.quality:'auto',roof:!!value.roof,shadows:value.shadows!==false}}
 function clamp(v,min,max,fallback){return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback}
 function validatePresentation(value){if(!value||value.version!==1||!['encanto','espejos'].includes(value.venue))throw Error('Esta presentación no es compatible con JCH 3D');const p={version:1,venue:value.venue,title:typeof value.title==='string'&&value.title.trim()?value.title.slice(0,100):(window.JCHVenues?.names?.[value.venue]||'Salón Encanto'),date:typeof value.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value.date)?value.date:'',settings:settings(value.settings)};if(value.layout){if(!window.JCHModel)throw Error('No se pudo iniciar el motor del salón');if(value.layout.venue&&value.layout.venue!==value.venue)throw Error('El salón y la distribución no coinciden');p.layout=JCHModel.validate({...value.layout,venue:value.venue})}return p}
 function b64(bytes){let out='';for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(out)}
@@ -56,5 +60,5 @@ const remote={
 let uiPromise;
 function loadShareUI(){if(window.JCHShareUI)return Promise.resolve(window.JCHShareUI);if(!uiPromise)uiPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/assets/share-ui.js';s.onload=()=>window.JCHShareUI?resolve(window.JCHShareUI):reject(Error('No se pudo abrir el diálogo de compartir'));s.onerror=()=>{uiPromise=null;s.remove();reject(Error('No se pudo cargar el diálogo de compartir. Revisa tu conexión.'))};document.head.appendChild(s)});return uiPromise}
 async function openShareUI(options){return (await loadShareUI()).open(options)}
-window.JCHShare={encode,decode,link,html,downloadViewer,validatePresentation,settings,defaults:SETTINGS,save,filename,safeJSON,remote,slugify,urlDe,openShareUI,loadShareUI};
+window.JCHShare={encode,decode,link,html,downloadViewer,validatePresentation,settings,defaults:SETTINGS,defaultsFor,lightDefault,lights:LIGHTS,save,filename,safeJSON,remote,slugify,urlDe,openShareUI,loadShareUI};
 })();

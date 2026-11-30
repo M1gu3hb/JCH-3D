@@ -14,7 +14,7 @@ const coarse=matchMedia('(pointer:coarse)').matches;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let renderer,scene,camera,root,ground,grid,key,fillLight,rim,hemi,ambient;
 let glbBytes,modelBox,modelSize,meshes=[],stats={},textures=[],materials=[],clipPlane;
-let reflectionTarget,reflectionDirty=false,studioEnv=null,partyLights=null;const ENV_LEVEL=.42;
+let reflectionTarget,reflectionDirty=false,studioEnv=null;const ENV_LEVEL=.42;
 // Acabado con entorno y degradado: Salón de los Espejos. Salón Encanto conserva su iluminación original.
 const rich=()=>presentation.venue==='espejos';let ready=false,framePending=false,lastFrame=0,animation=null,toastTimer=0,currentView='general';
 let activeLight='studio',walk=false,yaw=0,pitch=0,walkEye=new T.Vector3(),held=new Set(),pointers=new Map(),gesture=null,lastTap=null;
@@ -33,7 +33,7 @@ function updateCamera(){
  $('bearing').style.transform='rotate('+((walk?yaw:orbit.theta)*180/Math.PI)+'deg)';
  camera.updateMatrixWorld();
  // El paisaje detrás de los ventanales sólo se ve desde dentro; en vistas aéreas quedaría como un cartel suelto.
- if(backdrops.length&&modelBox){const inside=camera.position.y<modelBox.max.y+.6&&activeLight!=='party';for(const m of backdrops)m.visible=inside}
+ if(backdrops.length&&modelBox){const inside=camera.position.y<modelBox.max.y+.6&&LOOKS[activeLight]?.scape!==null;for(const m of backdrops)m.visible=inside}
 }
 // ---- Salón interior (JCHVenues.walk/tour/inside): cámara contenida, caminar como en un juego y recorrido por dentro ----
 // Dos regímenes de la cámara libre: 'interior' (plafones visibles, la cámara no sale del salón) y 'aerial' (sin cubierta, alejar con tope).
@@ -159,9 +159,10 @@ function render(now){
  if($('auto').checked&&!walk&&pointers.size===0&&!animation)orbit.theta+=dt*(currentPoi&&currentPoi.kind!=='view'?.11:.16);
  let moving=false;if(walk&&W)moving=walkStep(walkDt);else if(walk&&held.size)moveWalk(dt);
  if(touring&&tourRun)tourAdvance(walkDt);
- updateCamera();if(reflectionDirty){reflectionDirty=false;captureReflections()}renderer.render(scene,camera);
- window.__viewerStats={...stats,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,view:currentView,walk,mode:walk?'walk':touring?'tour':'free',regime,inside:W?insideW(camera.position):null,insideVenue:!!W,maxRadius:W&&regime==='aerial'?aerialMax:null,fov:camera.fov,roof:$('roof').checked,wall:$('wall').checked,clipped:$('cut').checked,cutHeight:clipPlane.constant,camera:camera.position.toArray(),target:orbit.target.toArray(),radius:orbitEff||orbit.radius,light:activeLight,exposure:renderer.toneMappingExposure,tour:touring,tourStep,tourLabel:touring&&insideStops[tourStep]?insideStops[tourStep].label:null,tourWaiting:!!(tourRun&&tourRun.wait),animating:!!animation||!!fading,poi:currentPoi?currentPoi.id:null,spinning:$('auto').checked,rendered:true};
- chained=!!(animation||($('auto').checked&&!walk)||(walk&&held.size)||moving||(touring&&tourRun&&!tourRun.wait&&!fading));if(chained)requestRender();
+ const lightsMoving=motionOn();if(lightsMoving)animateRig(now/1000);
+ updateCamera();syncPlaces();if(reflectionDirty){reflectionDirty=false;captureReflections()}renderer.render(scene,camera);
+ window.__viewerStats={...stats,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,view:currentView,walk,mode:walk?'walk':touring?'tour':'free',regime,inside:W?insideW(camera.position):null,insideVenue:!!W,maxRadius:W&&regime==='aerial'?aerialMax:null,fov:camera.fov,roof:$('roof').checked,wall:$('wall').checked,clipped:$('cut').checked,cutHeight:clipPlane.constant,camera:camera.position.toArray(),target:orbit.target.toArray(),radius:orbitEff||orbit.radius,light:activeLight,lightName:LOOKS[activeLight].name,motion:lightsMoving,accents:rigLights?rigLights.filter(l=>l.intensity>0).length:0,place:placeKey,exposure:renderer.toneMappingExposure,tour:touring,tourStep,tourLabel:touring&&insideStops[tourStep]?insideStops[tourStep].label:null,tourWaiting:!!(tourRun&&tourRun.wait),animating:!!animation||!!fading,poi:currentPoi?currentPoi.id:null,spinning:$('auto').checked,rendered:true};
+ chained=!!(animation||($('auto').checked&&!walk)||(walk&&held.size)||moving||lightsMoving||(touring&&tourRun&&!tourRun.wait&&!fading));if(chained)requestRender();
 }
 function setQuality(){const mode=$('quality').value;const ratio=mode==='low'?1:mode==='high'?Math.min(2.25,Math.max(1.5,devicePixelRatio||1)):Math.min(devicePixelRatio||1,coarse?1.5:2);renderer.setPixelRatio(ratio);renderer.setSize(stage.clientWidth,stage.clientHeight,false);requestRender();}
 function resize(){if(!renderer)return;camera.aspect=stage.clientWidth/Math.max(1,stage.clientHeight);camera.updateProjectionMatrix();setQuality();if(W){if(ready&&['aerial','top','front','side'].includes(currentView)&&!walk&&!touring&&!fading&&pointers.size===0){const fit=fitDistance(orbit.theta,orbit.phi,orbit.target),[k,cap]=aerialZoom(currentView);aerialFit=fit*k;aerialMax=fit*cap;orbit.radius=defaultRadius=fit*k;animation=null}containKey='';requestRender();return}if(ready&&['general','top','front','side'].includes(currentView)&&!walk&&pointers.size===0){defaultRadius=fitDistance(orbit.theta,orbit.phi,orbit.target)*(currentView==='general'?generalZoom():1);orbit.radius=defaultRadius;animation=null;}requestRender();}
@@ -251,13 +252,55 @@ function pan(dx,dy){const worldPerPixel=2*(W?orbitEff||orbit.radius:orbit.radius
  if(W){if(regime==='interior'){if(!insideW(orbit.target))orbit.target.copy(old)}else if(modelBox)orbit.target.clamp(modelBox.min.clone().subScalar(1),modelBox.max.clone().addScalar(1))}}
 function setRoof(show){$('roof').checked=show;$('roofQuick').setAttribute('aria-pressed',String(show));$('roofQuick').querySelector('span').textContent=show?'Ocultar cubierta':'Mostrar cubierta';meshes.filter(m=>m.userData.category==='roof').forEach(m=>m.visible=show);if(renderer)renderer.shadowMap.needsUpdate=true;reflectionDirty=true;requestRender();}
 function setWall(show){meshes.filter(m=>m.userData.category==='wall').forEach(m=>m.visible=show);renderer.shadowMap.needsUpdate=true;requestRender();}
+// ---- Ambientes de luz ----
+// Ambiente completo: key/fill/rim [color, intensidad], hemi [cielo, suelo, intensidad], amb, fondo [arriba, abajo], exp (exposición relativa),
+// roof (brillo de plafones), scape (tinte del paisaje de ventanales; null lo oculta), keyPos y acc: luces de acento [ancla, color, intensidad, alcance].
+// move: admite "Luces en movimiento". Estudio, Luz natural y Cálida conservan su iluminación original; Fiesta, su anillo de color sobre la pista.
+const LOOKS={
+ gala:{name:'Gala dorada',sw:['#f7d993','#8a5a24'],key:[0xffdcb0,1.9],fill:[0xffd3a0,.62],rim:[0xffe4c0,.55],hemi:[0xfff0d8,0x6a5238,.74],amb:.07,bg:['#3b2c1d','#120d08'],roof:.6,scape:null,acc:[['pistaA',0xffb04a,26,13],['pistaB',0xffcf7a,26,13],['dj',0xff9b3d,30,11],['main',0xfff0c8,34,9],['mesasA',0xffd59a,22,13],['mesasB',0xffc47c,22,13]]},
+ noche:{name:'Noche azul',sw:['#5fd0ff','#1b2a6b'],key:[0xb8ccff,1.1],fill:[0x7d9cff,.5],rim:[0x5fe0ff,.6],hemi:[0x8fb0ff,0x141c3a,.5],amb:.05,bg:['#0d1a3a','#03060f'],roof:.12,scape:null,move:true,acc:[['pistaA',0x29d4ff,30,13],['pistaB',0x3a5bff,30,13],['dj',0x6a7dff,26,11],['main',0xeaf2ff,34,9],['mesasA',0xf2f6ff,22,13],['mesasB',0xf2f6ff,22,13]]},
+ rosa:{name:'Rosa',sw:['#ffc6d9','#c66f90'],key:[0xffd6e0,1.7],fill:[0xffc2d4,.6],rim:[0xffe0c8,.55],hemi:[0xffe4ee,0x6a3f4c,.7],amb:.07,bg:['#4a2433','#170a10'],roof:.4,scape:0xd9a0b8,acc:[['pistaA',0xff6fae,26,13],['pistaB',0xffb0c8,26,13],['dj',0xff7fbf,24,11],['main',0xffe0c8,34,9],['mesasA',0xffc0a8,20,13],['mesasB',0xff9fc0,20,13]]},
+ esmeralda:{name:'Esmeralda',sw:['#5fe0a8','#0f5c3d'],key:[0xfff0d0,1.6],fill:[0x7fe0b0,.5],rim:[0xffd890,.5],hemi:[0xd8f5e4,0x163828,.6],amb:.06,bg:['#0f2e22','#04100b'],roof:.35,scape:null,acc:[['pistaA',0x18c486,28,13],['pistaB',0x3ee8a8,24,13],['dj',0x10b070,26,11],['main',0xffd27a,32,9],['mesasA',0xffe2a0,20,13],['mesasB',0x48d8a0,20,13]]},
+ atardecer:{name:'Atardecer',sw:['#ffb35c','#e0567f'],key:[0xff9a50,2.6],keyPos:[-25,9,8],fill:[0xff8fa8,.6],rim:[0xffc070,.6],hemi:[0xffc8a0,0x5a3040,.7],amb:.07,bg:['#ff9a5c','#5a2a4a'],roof:.5,scape:0xffa070,acc:[['pistaA',0xff7a3a,22,13],['pistaB',0xff5f8a,22,13],['dj',0xff6a50,22,11],['main',0xffc890,28,9],['mesasA',0xffa070,18,13],['mesasB',0xff8090,18,13]]},
+ velas:{name:'Velas',sw:['#ffcf7a','#5a3412'],key:[0xffb060,.55],fill:[0xff9a50,.25],rim:[0xffc080,.2],hemi:[0xffc890,0x2a1a10,.32],amb:.03,bg:['#1c120b','#060403'],exp:1.1,roof:.06,scape:null,acc:[['pistaA',0xffa050,14,11],['pistaB',0xff9040,14,11],['dj',0xff8a3a,14,10],['main',0xffb060,28,8],['mesasA',0xffa850,22,11],['mesasB',0xff9a40,22,11]]},
+ neon:{name:'Neón',sw:['#20e3ff','#ff2bd6'],key:[0x8a6cff,.5],fill:[0xff3cc8,.5],rim:[0x22e6ff,.6],hemi:[0x5a3cff,0x0a0418,.38],amb:.03,bg:['#1a0630','#05010c'],roof:.05,scape:null,move:true,acc:[['pistaA',0x00e5ff,38,13],['pistaB',0xff2bd6,38,13],['dj',0x8a2bff,34,11],['main',0xff3cac,24,9],['mesasA',0x00c8ff,22,13],['mesasB',0xb030ff,22,13]]},
+ party:{name:'Fiesta',sw:['#ff4fae','#4b5bff'],scape:null,move:true,acc:[['ring0',0xff2f9a,34,17],['ring1',0x3d6bff,34,17],['ring2',0xffa23a,34,17],['ring3',0x9a4dff,34,17]]},
+ studio:{name:'Estudio',sw:['#ffffff','#cfd5dc']},day:{name:'Luz natural',sw:['#fff3d6','#a9cdf2']},warm:{name:'Cálida',sw:['#ffd7a0','#c59a68']},
+};
+const LOOK_ORDER=(window.JCHShare&&JCHShare.lights||[]).map(l=>l[0]).filter(k=>LOOKS[k]).concat(Object.keys(LOOKS)).filter((k,i,a)=>a.indexOf(k)===i);
+let rigLights=null,rigAnchors=null,keyHome=null;const RIG_SIZE=6;
+// Seis luces de acento fijas, sin sombras: cambiar de ambiente sólo las recoloca (apagada = intensidad 0) y no recompila sombreadores.
+function rig(){if(!rigLights){rigLights=[];const g=new T.Group();g.name='Luces de acento';for(let i=0;i<RIG_SIZE;i++){const l=new T.PointLight(0xffffff,0,12,2);l.userData.base=new T.Vector3();rigLights.push(l);g.add(l)}scene.add(g)}return rigLights}
+// Puntos de luz del salón (mundo): anillo de Fiesta sobre la pista, pista, DJ, mesa principal y dos zonas de mesas, con alternativas si faltan datos.
+function anchors(){
+ if(rigAnchors)return rigAnchors;const A={},P=id=>pois.find(p=>p.id===id),l=layoutForViews(),V=window.JCHVenues,low=modelBox.min.y,up=(v,dy)=>v.clone().add(new T.Vector3(0,dy,0));
+ const pista=P('p-pista'),c=pista?pista.target:new T.Vector3(0,0,0),r=Math.min(5.5,Math.max(3,Math.min(modelSize.x,modelSize.z)*.16));for(let i=0;i<4;i++){const a=i*Math.PI/2+.6;A['ring'+i]=new T.Vector3(c.x+Math.cos(a)*r,low+3.3,c.z+Math.sin(a)*r)}A.ring=new T.Vector3(c.x,low+3.3,c.z);
+ const surf=(x,z,p)=>{try{return V?.surface?.(l,x,z,p||0)||0}catch{return 0}},at=(x,z,dy,p)=>modelPoint([x,surf(x,z,p)+dy,z]),props=(l&&l.props)||[],prop=t=>props.find(p=>p&&p.type===t&&Number.isFinite(p.x)&&Number.isFinite(p.z));
+ const tables=(l&&l.tables||[]).filter(t=>t&&Number.isFinite(t.x)&&Number.isFinite(t.z)),main=tables.find(t=>t.principal),rest=tables.filter(t=>!t.principal&&!t.piso).sort((a,b)=>a.z-b.z);
+ const mean=list=>[list.reduce((s,t)=>s+t.x,0)/list.length,list.reduce((s,t)=>s+t.z,0)/list.length];let f=Number.isFinite(l?.floorX)&&Number.isFinite(l?.floorZ)?[l.floorX,l.floorZ]:null;
+ if(!f&&tables.length&&modelFrame)f=mean(tables);
+ if(f){A.pista=at(f[0],f[1],3.1);A.pistaA=at(f[0]-1.8,f[1]-1.4,3);A.pistaB=at(f[0]+1.8,f[1]+1.4,3)}else{A.pista=new T.Vector3(0,low+3.1,0);A.pistaA=new T.Vector3(-2,low+3,-1.5);A.pistaB=new T.Vector3(2,low+3,1.5)}
+ const dj=prop('dj-completo');A.dj=dj&&f?at(dj.x+(f[0]-dj.x)*.25,dj.z+(f[1]-dj.z)*.25,2.4,dj.piso):P('p-escenario')?up(P('p-escenario').target,1.6):up(A.pista,.2).add(new T.Vector3(0,0,modelSize.z*.25));
+ A.main=main&&f?at(main.x+(f[0]-main.x)*.15,main.z+(f[1]-main.z)*.15,2.2,main.piso):P('p-principal')?up(P('p-principal').target,1.2):up(A.pista,0).add(new T.Vector3(-modelSize.x*.25,0,0));
+ if(rest.length>1){const h=Math.ceil(rest.length/2),[ax,az]=mean(rest.slice(0,h)),[bx,bz]=mean(rest.slice(h));A.mesasA=at(ax,az,2.7);A.mesasB=at(bx,bz,2.7)}else{A.mesasA=new T.Vector3(-modelSize.x*.22,low+2.7,modelSize.z*.2);A.mesasB=new T.Vector3(modelSize.x*.22,low+2.7,modelSize.z*.2)}
+ A.center=A.pista.clone();return rigAnchors=A;
+}
+function applyRig(L,amount=1){const acc=(L&&L.acc)||[];if(!acc.length&&!rigLights)return;const A=anchors();rig().forEach((l,i)=>{const a=acc[i];if(!a){l.intensity=0;return}l.color.setHex(a[1]);l.userData.power=a[2]*(rich()||!L.key?1:1.4)*amount;l.intensity=l.userData.power;l.distance=a[3];l.userData.anchor=a[0];l.userData.base.copy(A[a[0]]||A.pista);l.position.copy(l.userData.base)})}
+// Luces en movimiento (ambientes de fiesta): barrido lento alrededor de la pista y pulso suave del resto. Sólo con el interruptor encendido.
+const motionOn=()=>!!(ready&&$('motion').checked&&LOOKS[activeLight]?.move&&rigLights&&!document.hidden&&!contextLost);
+function animateRig(t){const A=anchors(),c=/^ring/.test(rigLights[0].userData.anchor||'')?A.ring:A.center;rigLights.forEach((l,i)=>{const k=l.userData.anchor||'',b=l.userData.base;if(!l.userData.power)return;if(/^(ring|pista)/.test(k)){const a=t*(i%2?.42:-.36),dx=b.x-c.x,dz=b.z-c.z,s=Math.sin(a),co=Math.cos(a);l.position.set(c.x+dx*co-dz*s,b.y,c.z+dx*s+dz*co);l.intensity=l.userData.power*(.85+.15*Math.sin(t*2.1+i))}else l.intensity=l.userData.power*(.8+.2*Math.sin(t*1.3+i*1.7))})}
+function stillRig(){if(!rigLights)return;rigLights.forEach(l=>{l.position.copy(l.userData.base);l.intensity=l.userData.power||0})}
 function setLights(preset){
- activeLight=preset;document.querySelectorAll('[data-light]').forEach(b=>b.classList.toggle('active',b.dataset.light===preset));
- const party=preset==='party',colors=party?[0xc9b8ff,0x6f7dff,0xff8ad0]:preset==='warm'?[0xffd49a,0xffead4,0xf5dfb8]:preset==='day'?[0xfff3dc,0xe2edff,0xffffff]:[0xfffbf1,0xe8efff,0xffffff];
+ if(!LOOKS[preset])preset='studio';activeLight=preset;document.querySelectorAll('[data-light]').forEach(b=>b.classList.toggle('active',b.dataset.light===preset));document.querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===preset)));syncLook();
+ const L=LOOKS[preset];keyHome??=key.position.clone();key.position.copy(L.keyPos?new T.Vector3(...L.keyPos):keyHome);
+ if(L.key){const amount=Number($('fill').value)/100,soft=rich(),m=soft?1:1.8;key.color.setHex(L.key[0]);key.intensity=L.key[1]*(soft?1:1.15);fillLight.color.setHex(L.fill[0]);fillLight.intensity=L.fill[1]*m*amount;rim.color.setHex(L.rim[0]);rim.intensity=L.rim[1]*m*amount;hemi.color.setHex(L.hemi[0]);hemi.groundColor.setHex(L.hemi[1]);hemi.intensity=L.hemi[2]*m*amount;ambient.intensity=(L.amb+(soft?0:.15))*amount;renderer.toneMappingExposure=Number($('exposure').value)/100*(L.exp||1);applyRig(L,amount);
+  for(const m of meshes)if(m.userData.category==='roof'&&m.material.emissive){m.material.userData.glow??=m.material.emissiveIntensity;m.material.emissiveIntensity=m.material.userData.glow*L.roof}
+  tintScape(L.scape);if(scene.background)setBackground();reflectionDirty=true;requestRender();return}
+ tintScape(L.scape);const party=preset==='party',colors=party?[0xc9b8ff,0x6f7dff,0xff8ad0]:preset==='warm'?[0xffd49a,0xffead4,0xf5dfb8]:preset==='day'?[0xfff3dc,0xe2edff,0xffffff]:[0xfffbf1,0xe8efff,0xffffff];
  key.color.setHex(colors[0]);fillLight.color.setHex(colors[1]);rim.color.setHex(colors[2]);hemi.color.setHex(party?0x5a568c:preset==='warm'?0xffecd3:0xf3f7ff);hemi.groundColor.setHex(party?0x1b1728:preset==='warm'?0xbdaa8f:0xa9ada0);
  // Con mapa de entorno la luz ambiente baja: el relleno lo dan los reflejos. "Fiesta" apaga casi todo y enciende las luces de color.
  const amount=Number($('fill').value)/100;const soft=rich();hemi.intensity=(party?.4:soft?.82:1.65)*amount;ambient.intensity=(party?.05:soft?.08:.3)*amount;key.intensity=party?.65:preset==='day'?(soft?3:3.3):(soft?2.45:2.8);fillLight.intensity=(party?.38:soft?.8:1.55)*amount;rim.intensity=(party?.45:soft?.7:1.35)*amount;renderer.toneMappingExposure=Number($('exposure').value)/100;
- if(party||partyLights)partyRig().visible=party;
+ applyRig(L);
  // De noche los plafones dejan de brillar por sí mismos.
  for(const m of meshes)if(m.userData.category==='roof'&&m.material.emissive){m.material.userData.glow??=m.material.emissiveIntensity;m.material.emissiveIntensity=m.material.userData.glow*(party?.07:1)}if(scene.background)setBackground();reflectionDirty=true;requestRender();
 }
@@ -265,7 +308,9 @@ function setClipping(){const enabled=$('cut').checked;clipPlane.constant=Number(
 function setShadows(){renderer.shadowMap.enabled=$('shadows').checked;key.castShadow=$('shadows').checked;meshes.forEach(m=>{const fondo=m.userData.category==='backdrop',techo=m.userData.category==='roof'&&rich();m.castShadow=$('shadows').checked&&!fondo&&!techo;m.receiveShadow=$('shadows').checked&&!fondo;});ground.visible=$('shadows').checked;renderer.shadowMap.needsUpdate=true;requestRender();}
 const backgroundCache=new Map();
 function gradientBackground(top,bottom){const k=top+bottom;if(!backgroundCache.has(k)){const c=document.createElement('canvas');c.width=4;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,top);gr.addColorStop(1,bottom);g.fillStyle=gr;g.fillRect(0,0,4,256);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;backgroundCache.set(k,t)}return backgroundCache.get(k)}
-function setBackground(){const v=activeLight==='party'?'night':$('background').value,[top,bottom]=v==='night'?['#1a1730','#07060d']:v==='dark'?['#2c3b35','#131b18']:v==='white'?['#ffffff','#ffffff']:['#f8f6f1','#e7e3d9'];if(v!=='night'&&!rich()){scene.background=new T.Color(v==='dark'?0x1e2925:v==='white'?0xffffff:0xf4f2ed);document.body.style.background=v==='dark'?'#1e2925':v==='white'?'#fff':'#f4f2ed'}else{scene.background=v==='white'?new T.Color(0xffffff):gradientBackground(top,bottom);document.body.style.background=bottom}$('hint').style.color=v==='dark'||v==='night'?'#d1d7cd':'';requestRender();}
+// Paisaje de los ventanales: tinte del ambiente (atardecer, rosa) o color original.
+function tintScape(c){for(const m of backdrops){const mat=m.material;if(!mat||!mat.color)continue;mat.userData.base??=mat.color.getHex();mat.color.setHex(typeof c==='number'?c:mat.userData.base)}}
+function setBackground(){const own=LOOKS[activeLight]?.bg;if(own){scene.background=gradientBackground(own[0],own[1]);document.body.style.background=own[1];$('hint').style.color='#d1d7cd';requestRender();return}const v=activeLight==='party'?'night':$('background').value,[top,bottom]=v==='night'?['#1a1730','#07060d']:v==='dark'?['#2c3b35','#131b18']:v==='white'?['#ffffff','#ffffff']:['#f8f6f1','#e7e3d9'];if(v!=='night'&&!rich()){scene.background=new T.Color(v==='dark'?0x1e2925:v==='white'?0xffffff:0xf4f2ed);document.body.style.background=v==='dark'?'#1e2925':v==='white'?'#fff':'#f4f2ed'}else{scene.background=v==='white'?new T.Color(0xffffff):gradientBackground(top,bottom);document.body.style.background=bottom}$('hint').style.color=v==='dark'||v==='night'?'#d1d7cd':'';requestRender();}
 function moveWalk(dt){if(W){walkStep(dt);return}let x=0,z=0,y=0;if(held.has('forward')||held.has('w')||held.has('arrowup'))z+=1;if(held.has('back')||held.has('s')||held.has('arrowdown'))z-=1;if(held.has('left')||held.has('a')||held.has('arrowleft'))x-=1;if(held.has('right')||held.has('d')||held.has('arrowright'))x+=1;if(held.has('q'))y-=1;if(held.has('e'))y+=1;const speed=(held.has('shift')?5:2.8)*dt,n=Math.hypot(x,z)||1;walkEye.x+=(Math.sin(yaw)*z+Math.cos(yaw)*x)/n*speed;walkEye.z+=(-Math.cos(yaw)*z+Math.sin(yaw)*x)/n*speed;const g=walkGround();if(g===null)walkEye.y=T.MathUtils.clamp(walkEye.y+y*speed,.55,9);else{walkLift=T.MathUtils.clamp(walkLift+y*speed,.6,6);walkEye.y+=(g+walkLift-walkEye.y)*Math.min(1,dt*9)}}
 function rebaseGesture(){const pts=[...pointers.values()];gesture=pts.length>=2?{cx:(pts[0].x+pts[1].x)/2,cy:(pts[0].y+pts[1].y)/2,distance:Math.hypot(pts[1].x-pts[0].x,pts[1].y-pts[0].y)}:pts.length?{x:pts[0].x,y:pts[0].y}:null;}
 function focusAt(x,y){
@@ -377,12 +422,6 @@ function studioEnvironment(){
  const panel=(w,h,x,y,z,v)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(v,v*.97,v*.9),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
  panel(16,6,-19,3,4,5);panel(10,5,19,4,-8,3.2);panel(12,4,2,8.8,0,6);panel(8,4,6,3,19,2.4);
  const pm=new T.PMREMGenerator(renderer),tex=pm.fromScene(s,.03).texture;pm.dispose();s.traverse(o=>{if(o.geometry){o.geometry.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())}});return tex;
-}
-// Luces de color sobre la pista para el ambiente "Fiesta". Sin sombras: cuestan poco incluso en teléfono.
-function partyRig(){
- if(!partyLights){partyLights=new T.Group();partyLights.name='Luces de fiesta';for(const c of [0xff2f9a,0x3d6bff,0xffa23a,0x9a4dff]){const l=new T.PointLight(c,34,17,2);partyLights.add(l)}scene.add(partyLights)}
- const pista=pois.find(p=>p.id==='p-pista'),c=pista?pista.target:new T.Vector3(0,0,0),r=modelSize?Math.min(5.5,Math.max(3,Math.min(modelSize.x,modelSize.z)*.16)):4,h=(modelBox?modelBox.min.y:0)+3.3;
- partyLights.children.forEach((l,i)=>{const a=i*Math.PI/2+.6;l.position.set(c.x+Math.cos(a)*r,h,c.z+Math.sin(a)*r)});return partyLights;
 }
 function captureReflections(){
  if(presentation.venue!=='espejos'||!modelBox)return;const mirrored=meshes.filter(o=>/^Espejo ·/.test(o.material.name));if(!mirrored.length)return;
