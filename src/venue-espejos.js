@@ -273,7 +273,7 @@ const walk = s => ({
 });
 /** Recorrido por dentro: paradas a ~2.3 m sobre el piso (la entrada a altura de ojos). Cada tramo recto entre paradas
  * está comprobado dentro del salón y sin cruzar muros ni columnas. `look` apunta a los objetos reales si existen. */
-function tour(s) {
+function tourBase(s) {
   const find = t => (s && s.props || []).find(p => p.type === t), fl = (x, z) => surface(s, x, z, 0);
   const at = (p, dy, fb) => (p ? [p.x, surface(s, p.x, p.z, p.piso || 0) + dy, p.z] : fb);
   const main = (s && s.tables || []).find(t => t.principal), fut = find('futbolito'), hoc = find('hockey');
@@ -293,6 +293,87 @@ function tour(s) {
     st('Escalera y mural de cerezos', 22.6, 12.4, [27.0, 1.6, 13.6], 1.6),
     st('Vista del salón', 24.8, 6.0, [15, 1.0, 24], 2.5, 2.6),
   ];
+}
+
+/* Huellas de lo colocado por el usuario (mesas con sillas y objetos no planos, en planta). `h` = altura del objeto. */
+function tourObstacles(s) {
+  const out = [], M = window.JCHModel, P_ = window.JCHProps, rot = (l, x, z, ang) => { const a = (ang || 0) * Math.PI / 180; return l.map(q => [x + Math.cos(a) * q.x + Math.sin(a) * q.z, z - Math.sin(a) * q.x + Math.cos(a) * q.z]); };
+  for (const t0 of (s && s.tables) || []) {
+    if ((t0.piso || 0) > 0) continue;
+    let poly; try { const t = M && M.normalizeTable ? M.normalizeTable(t0) : t0; poly = rot(M.tableHull(t), t.x, t.z, t.angle); } catch { const r = (t0.shape === 'round' ? (t0.w || 1.5) / 2 : Math.hypot(t0.w || 1.5, t0.d || 1) / 2) + 0.6; poly = rot([{ x: -r, z: -r }, { x: r, z: -r }, { x: r, z: r }, { x: -r, z: r }], t0.x, t0.z, 0); }
+    out.push({ poly, h: 0.8 });
+  }
+  for (const o of (s && s.props) || []) {
+    const def = P_ && P_.byId && P_.byId(o.type); if (!def || (o.piso || 0) > 0) continue;
+    const f = P_.footprint(o); if (f.flat) continue;
+    out.push({ poly: rot([{ x: -f.w / 2, z: -f.d / 2 }, { x: f.w / 2, z: -f.d / 2 }, { x: f.w / 2, z: f.d / 2 }, { x: -f.w / 2, z: f.d / 2 }], o.x, o.z, o.angle), h: f.h });
+  }
+  return out;
+}
+const TOUR_CLEAR = 1.3, TOUR_VIEW = 2.5, TOUR_TALL = 0.35;   // «alto» = llega a menos de 35 cm bajo la cámara (tapa la vista aunque la cámara lo supere)
+/** Recorrido ajustado a lo colocado: aparta las paradas de huellas y de objetos altos (≥ 1.3 m), asegura vista despejada hacia su `look`
+ * (no cruza un objeto alto a menos de 2.5 m; el objeto observado se exceptúa) e inserta puntos intermedios que rodeen tramos que pasen cerca. */
+function tour(s) {
+  const base = tourBase(s), obs = tourObstacles(s), fl = (x, z) => surface(s, x, z, 0);
+  if (!obs.length) return base;
+  const pt = (x, z, ch) => obs.every(o => {
+    if (inPoly(o.poly, x, z)) return false;
+    return !(o.h >= Math.min(ch, TOUR_H) - TOUR_TALL && edgeDist(o.poly, x, z) < TOUR_CLEAR);
+  }) && inside(s, x, fl(x, z) + ch, z) && !walkBlocked(s, x, z, fl(x, z), 0.4);
+  const view = (x, z, ch, look) => {
+    const dx = look[0] - x, dz = look[2] - z, len = Math.hypot(dx, dz); if (len < 1e-6) return true;
+    return obs.every(o => {
+      if (o.h < Math.min(ch, TOUR_H) - TOUR_TALL || inPoly(o.poly, look[0], look[2]) || edgeDist(o.poly, look[0], look[2]) < 0.3) return true;
+      for (let d = 0; d <= Math.min(TOUR_VIEW, len); d += 0.1) if (inPoly(o.poly, x + dx / len * d, z + dz / len * d)) return false;
+      return true;
+    });
+  };
+  const bad = (a, b, ca, cb) => {            // primer punto del tramo a→b que no cumple, o null
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 0.25)), ch = Math.min(ca, cb);
+    for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (!pt(x, z, ch)) return [x, z]; }
+    return null;
+  };
+  const ring = (x, z, test, maxR = 6) => {   // punto libre más cercano a (x,z) que pase `test`
+    for (let r = 0.25; r <= maxR; r += 0.25) for (let i = 0, N = Math.max(8, Math.round(r * 16)); i < N; i++) { const q = [x + Math.cos(i / N * 2 * Math.PI) * r, z + Math.sin(i / N * 2 * Math.PI) * r]; if (test(q)) return q; }
+    return null;
+  };
+  const stops = base.map(b => ({ ...b, position: b.position.slice() }));
+  for (const st of stops) {
+    const ch = st.position[1] - fl(st.position[0], st.position[2]), ok = q => pt(q[0], q[1], ch) && view(q[0], q[1], ch, st.look);
+    if (ok([st.position[0], st.position[2]])) continue;
+    const q = ring(st.position[0], st.position[2], ok); if (q) st.position = [q[0], fl(q[0], q[1]) + ch, q[1]];
+  }
+  const route = (a, b, ca, cb, depth) => {   // puntos intermedios (planta) que rodeen el tramo, o null si no se logra
+    const q = bad(a, b, ca, cb); if (!q) return [];
+    // A* sobre una malla de 0.5 m con nodos libres; luego se estira el camino (sólo quedan los puntos necesarios)
+    const ch = Math.min(ca, cb), G = 0.5, key = (i, k) => i * 4096 + k, okN = new Map(), free = (i, k) => { const id = key(i, k); if (!okN.has(id)) okN.set(id, pt(i * G, k * G, ch)); return okN.get(id); };
+    const near = p => { let best = null, bd = 1e9; for (let i = Math.round(p[0] / G) - 3; i <= Math.round(p[0] / G) + 3; i++) for (let k = Math.round(p[1] / G) - 3; k <= Math.round(p[1] / G) + 3; k++) { const d = Math.hypot(i * G - p[0], k * G - p[1]); if (d < bd && free(i, k) && !bad(p, [i * G, k * G], ch, ch)) { bd = d; best = [i, k]; } } return best; };
+    const s0 = near(a), g0 = near(b); if (!s0 || !g0) return null;
+    const gs = new Map([[key(...s0), 0]]), prev = new Map(), open = [[Math.hypot(...s0.map((v, n) => v - g0[n])) * G, s0]], done = new Set();
+    let goal = false;
+    for (let it = 0; open.length && it < 6000; it++) {
+      open.sort((u, v) => v[0] - u[0]); const [, [i, k]] = open.pop(), id = key(i, k); if (done.has(id)) continue; done.add(id);
+      if (i === g0[0] && k === g0[1]) { goal = true; break; }
+      for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const ni = i + di, nk = k + dk, nid = key(ni, nk); if (done.has(nid) || !free(ni, nk)) continue;
+        const g = gs.get(id) + Math.hypot(di, dk) * G; if (gs.has(nid) && gs.get(nid) <= g) continue;
+        gs.set(nid, g); prev.set(nid, [i, k]); open.push([g + Math.hypot(ni - g0[0], nk - g0[1]) * G, [ni, nk]]);
+      }
+    }
+    if (!goal) return null;
+    const path = []; for (let c = g0; c; c = prev.get(key(...c))) path.unshift([c[0] * G, c[1] * G]);
+    const pts = [a, ...path, b], out = []; let cur = 0;
+    while (cur < pts.length - 1) { let nx = pts.length - 1; while (nx > cur + 1 && bad(pts[cur], pts[nx], ch, ch)) nx--; if (nx < pts.length - 1) out.push(pts[nx]); cur = nx; }
+    return out;
+  };
+  const res = [];
+  stops.forEach((st, i) => {
+    res.push(st); const nx = stops[i + 1]; if (!nx) return;
+    const A = [st.position[0], st.position[2]], B = [nx.position[0], nx.position[2]], ca = st.position[1] - fl(A[0], A[1]), cb = nx.position[1] - fl(B[0], B[1]);
+    const via = route(A, B, ca, cb, 0) || [];   // los puntos intermedios miran hacia donde avanzan (la vista siguiente queda sobre el tramo ya despejado)
+    via.forEach((c, k) => { const n2 = via[k + 1] || B; res.push({ position: [c[0], fl(c[0], c[1]) + TOUR_H, c[1]], look: [n2[0], fl(n2[0], n2[1]) + 1.4, n2[1]], label: '', pause: 0 }); });
+  });
+  return res;
 }
 
 /* ───────────────────────── texturas ───────────────────────── */

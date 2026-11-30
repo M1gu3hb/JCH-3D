@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
-    "test": "node tests/flows.cjs && node tests/share-links.cjs",
+    "test": "node tests/flows.cjs && node tests/share-links.cjs && node tests/share-extra.cjs",
     "check": "node --check src/editor.js && node --check src/venues.js && node --check src/model.js && node --check src/share.js && node --check src/viewer.js && node --check src/editor-ui.js && node --check src/event-tools.js && node --check src/props.js && node --check src/decor.js && node --check src/venue-espejos.js && node --check src/share-ui.js"
   },
   "devDependencies": {
