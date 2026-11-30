@@ -6,7 +6,7 @@
 --     Nuevo código de error: imagen_invalida.
 --  3. `sobrescribir` sólo acepta el JSON true (un valor no booleano causaba un error 500 con detalle interno).
 -- Todo lo demás (bcrypt, freno de intentos, permisos, search_path vacío) queda idéntico.
--- Para aplicar: renombrar quitando "PENDIENTE_" y poner un timestamp posterior al de la migración original.
+-- Aplicada en producción el 2026-11-30 (versión 20261130021906), tras ensayo en transacción revertida.
 
 do $pre$
 begin
