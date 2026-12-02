@@ -151,7 +151,7 @@ function dibujar(D, meta) {
       if (i < 0 || j < 0 || i >= GW || j >= GH || px < 8 || px > PW - 8 || py < 8 || py > PH - 8) return false;
       const k = j * GW + i;
       if (lab[k]) return false;
-      if (own === undefined) { if (solid[k]) return false; } else if (solid[k] && solid[k] !== own) return false;
+      if (own === undefined) { if (solid[k]) return false; } else if (solid[k] !== own) return false; // dentro de su propia huella, sin salirse
       if (zone && !zone[k]) return false;
     }
     return true;
@@ -338,7 +338,7 @@ function dibujar(D, meta) {
     const cen = polys.reduce((a, p) => { const c = p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0]); return [a[0] + c[0] / polys.length, a[1] + c[1] / polys.length]; }, [0, 0]);
     const cm = [X(cen[0]), Y(cen[1])];
     for (const fs of o.sizes) {
-      const w = tw(text, fs, true, o.ls) + 2.5, h = fs * 0.95 + 1.5;
+      const w = tw(text, fs, true, o.ls) + 5, h = fs * 0.95 + 3.5; // margen para no tocar mesas, sillas ni objetos
       let best = null, bd = 1e9;
       for (const a of o.angles) for (let y = by0; y <= by1; y += 0.8) for (let x = bx0; x <= bx1; x += 0.8) {
         const d = Math.hypot(x - (o.near ? o.near[0] : cm[0]), y - (o.near ? o.near[1] : cm[1])) + (a === 0 ? 0 : (o.angPenalty || 3));
