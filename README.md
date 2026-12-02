@@ -84,7 +84,7 @@ Vercel construye dist/ con npm run build; vercel.json configura cabeceras, cach�
 | src/viewer.* | Presentación, puntos de interés, luces y recorrido |
 | api/ | Funciones de Vercel: página del enlace con Open Graph e imagen de vista previa |
 | supabase/migrations/ | Esquema y función de los enlaces |
-| scripts/ | Build y servidor |
+| scripts/ | Build y servidor; `plano-espejos.cjs <acomodo.json> <carpeta> [nombre]` genera el plano imprimible (SVG, PDF carta y PNG) del Salón de los Espejos |
 | public/assets/ | Three.js, cargador GLB, modelos, objetos y texturas |
 | docs/editor-original.html | Editor anterior íntegro de producción |
 | docs/editor-legacy-v1.html | Versión inicial para pruebas |
